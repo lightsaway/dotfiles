@@ -1,0 +1,9 @@
+pre-commit:
+  commands:
+    secrets:
+      run: gitleaks git --pre-commit --staged --redact --no-banner .
+    whitespace:
+      run: git diff --cached --check
+    shell:
+      glob: "*.{sh,zsh,bashrc,zshrc,bash_profile,zprofile,profile}"
+      run: make lint

@@ -3,20 +3,20 @@
 set -euo pipefail
 [[ "$HOME/.dotfiles" -ef "$PWD" && -n "${DOTFILES_TEST_ROOT:-}" && "$HOME" == "$DOTFILES_TEST_ROOT/test home" ]]
 mkdir -p "$HOME/brew/etc/profile.d" "$HOME/.sdkman/bin" "$HOME/.sdkman/candidates/java/current/bin"
-echo 'COMPLETION_COUNT=$((${COMPLETION_COUNT:-0}+1))' > "$HOME/brew/etc/profile.d/bash_completion.sh"
-echo 'EXTRA_COUNT=$((${EXTRA_COUNT:-0}+1))' > "$HOME/.extra"
-cat > "$HOME/.sdkman/bin/sdkman-init.sh" <<'SDK'
+echo 'COMPLETION_COUNT=$((${COMPLETION_COUNT:-0}+1))' >"$HOME/brew/etc/profile.d/bash_completion.sh"
+echo 'EXTRA_COUNT=$((${EXTRA_COUNT:-0}+1))' >"$HOME/.extra"
+cat >"$HOME/.sdkman/bin/sdkman-init.sh" <<'SDK'
 SDK_COUNT=$((${SDK_COUNT:-0}+1))
 sdk() { echo "$1" > "$HOME/sdk-result"; }
 SDK
 mkdir -p "$HOME/.nvm/versions/node/v20.1.0/bin" "$HOME/.nvm/alias"
 ln -s /usr/bin/true "$HOME/.nvm/versions/node/v20.1.0/bin/node"
-echo v20.1.0 > "$HOME/.nvm/alias/default"
-cat > "$HOME/.nvm/nvm.sh" <<'NVM'
+echo v20.1.0 >"$HOME/.nvm/alias/default"
+cat >"$HOME/.nvm/nvm.sh" <<'NVM'
 NVM_COUNT=$((${NVM_COUNT:-0}+1))
 nvm() { echo "$1" > "$HOME/nvm-result"; }
 NVM
-echo 'ALIAS_COUNT=$((${ALIAS_COUNT:-0}+1))' >> shell/aliases/common.sh
+echo 'ALIAS_COUNT=$((${ALIAS_COUNT:-0}+1))' >>shell/aliases/common.sh
 check_loader() {
   local shell=$1 mode=$2 entry=$3 option=$4
   env -i HOME="$HOME" SHELL="$shell" PATH="/usr/bin:$HOME/.local/bin:/bin:$HOME/.local/bin" TERM=dumb \
@@ -53,7 +53,7 @@ if command -v zsh >/dev/null; then
   check_loader zsh -lc .zprofile -f
   check_loader zsh -ic .zshrc -f
   mkdir -p "$HOME/.dotfiles/oh-my-zsh"
-  printf '%s\n' 'alias gl="git pull"' 'compdef() { :; }' > "$HOME/.dotfiles/oh-my-zsh/oh-my-zsh.sh"
+  printf '%s\n' 'alias gl="git pull"' 'compdef() { :; }' >"$HOME/.dotfiles/oh-my-zsh/oh-my-zsh.sh"
   env -i HOME="$HOME" PATH=/usr/bin:/bin HOMEBREW_PREFIX=/nonexistent TERM=dumb zsh -flic '
     source ~/.zprofile && source ~/.zshrc && source ~/.zshrc || exit 32
     [[ $EXTRA_COUNT == 1 && $ALIAS_COUNT == 1 && $aliases[gl] == "git log --oneline -20" ]]

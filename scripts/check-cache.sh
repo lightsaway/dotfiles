@@ -11,10 +11,10 @@ cd "$tmp"
 export HOME="$tmp/test home" XDG_CACHE_HOME="$tmp/cache space"
 export UV_CACHE_DIR="$XDG_CACHE_HOME/uv" GOCACHE="$XDG_CACHE_HOME/go"
 mkdir -p "$UV_CACHE_DIR" "$GOCACHE" "$HOME/Library/Caches/Yarn/v6"
-echo keep > "$XDG_CACHE_HOME/sibling"
+echo keep >"$XDG_CACHE_HOME/sibling"
 # Stub uv to exercise the Make interface even when uv isn't installed.
 mkdir bin
-cat > bin/uv <<'STUB'
+cat >bin/uv <<'STUB'
 #!/bin/sh
 case "$*" in
   'cache dir') echo "$UV_CACHE_DIR" ;;
@@ -30,7 +30,7 @@ test_make() {
 }
 if test_make CACHE=all APPLY=1 2>/dev/null; then exit 1; fi
 if test_make CACHE=uv APPLY=1 2>/dev/null; then exit 1; fi
-echo 'Signature: 8a477f597d28d172789f06886806bc55' > "$UV_CACHE_DIR/CACHEDIR.TAG"
+echo 'Signature: 8a477f597d28d172789f06886806bc55' >"$UV_CACHE_DIR/CACHEDIR.TAG"
 test_make CACHE=uv
 test_make CACHE=uv-prune APPLY=0
 [[ ! -e "$HOME/log" ]]

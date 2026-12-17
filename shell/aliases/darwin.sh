@@ -14,9 +14,9 @@ alias flush="sudo dscacheutil -flushcache && sudo killall -HUP mDNSResponder"
 alias lscleanup="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -kill -r -domain local -domain system -domain user && killall Finder"
 
 # JavaScriptCore REPL
-jscbin="/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Resources/jsc";
-[ -e "${jscbin}" ] && alias jsc="${jscbin}";
-unset jscbin;
+jscbin="/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Resources/jsc"
+[ -e "${jscbin}" ] && alias jsc="${jscbin}"
+unset jscbin
 
 # Trim new lines and copy to clipboard
 alias c="tr -d '\n' | pbcopy"
@@ -53,10 +53,10 @@ alias chromekill="command ps ux | grep '[C]hrome Helper --type=renderer' | grep 
 alias afk="osascript -e 'tell application \"System Events\" to keystroke \"q\" using {control down, command down}'"
 
 if [[ -x "/Applications/Sublime Text.app/Contents/SharedSupport/bin/subl" ]]; then
-    alias subl='/Applications/Sublime\ Text.app/Contents/SharedSupport/bin/subl'
+  alias subl='/Applications/Sublime\ Text.app/Contents/SharedSupport/bin/subl'
 fi
 if command -v code >/dev/null; then
-    alias vsc=code
+  alias vsc=code
 elif [[ -x "/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code" ]]; then
-    alias vsc='/Applications/Visual\ Studio\ Code.app/Contents/Resources/app/bin/code'
+  alias vsc='/Applications/Visual\ Studio\ Code.app/Contents/Resources/app/bin/code'
 fi

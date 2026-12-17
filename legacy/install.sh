@@ -16,17 +16,19 @@ GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 NC='\033[0m'
 
-info()  { printf "${GREEN}[✓] %s${NC}\n" "$1"; }
-warn()  { printf "${YELLOW}[!] %s${NC}\n" "$1"; }
+info() { printf "${GREEN}[✓] %s${NC}\n" "$1"; }
+warn() { printf "${YELLOW}[!] %s${NC}\n" "$1"; }
 error() { printf "${RED}[✗] %s${NC}\n" "$1"; }
-step()  { printf "\n${GREEN}==> %s${NC}\n" "$1"; }
+step() { printf "\n${GREEN}==> %s${NC}\n" "$1"; }
 
 # =============================================================================
 # 1. Ensure dotfiles are linked to ~/.dotfiles
 # =============================================================================
 step "Linking dotfiles"
 
-[[ $(uname -s) == Darwin ]] || { echo "Use make link on non-macOS hosts" >&2; exit 1; }
+[[ $(uname -s) == Darwin ]] || {
+  echo "Use make link on non-macOS hosts" >&2; exit 1
+}
 bash "$SCRIPT_DIR/scripts/link.sh" --root-only
 
 # =============================================================================

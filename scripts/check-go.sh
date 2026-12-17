@@ -3,14 +3,16 @@
 set -euo pipefail
 export PATH="${GOBIN:-$(go env GOPATH)/bin}:$PATH"
 for tool in goimports gofumpt golangci-lint govulncheck dlv nvim; do
-  command -v "$tool" >/dev/null || { echo "Missing $tool" >&2; exit 1; }
+  command -v "$tool" >/dev/null || {
+    echo "Missing $tool" >&2; exit 1
+  }
 done
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 cd -P "$tmp"
 export GOWORK=off GOPROXY=off
 go mod init example.org/editorcheck
-cat > sample_test.go <<'GO'
+cat >sample_test.go <<'GO'
 package editorcheck
 
 import "testing"
@@ -27,7 +29,7 @@ func TestOther(t *testing.T) {
 	}
 }
 GO
-cat > smoke.lua <<'LUA'
+cat >smoke.lua <<'LUA'
 local function check()
   assert(vim.v.errmsg == '', vim.v.errmsg)
   assert(vim.treesitter.get_parser(0, 'go'), 'Go parser unavailable')

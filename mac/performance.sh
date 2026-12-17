@@ -1,15 +1,26 @@
 #!/usr/bin/env bash
 # Only change per-user animation preferences. Never kill a running app.
 set -euo pipefail
-[[ $(uname -s) == Darwin ]] || { echo 'macOS only' >&2; exit 1; }
+[[ $(uname -s) == Darwin ]] || {
+  echo 'macOS only' >&2; exit 1
+}
 mode=${1:-status}
 state="${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/mac-animations"
 case "$mode" in
-  status) pmset -g custom | grep -Ei 'Power:|powermode' || true
-          df -h /System/Volumes/Data ;;
-  apply) umask 077; mkdir -p "$state" ;;
-  restore) [[ -d "$state" ]] || { echo 'No saved settings'; exit 0; } ;;
-  *) echo "Usage: $0 [status|apply|restore]" >&2; exit 2 ;;
+  status)
+    pmset -g custom | grep -Ei 'Power:|powermode' || true
+    df -h /System/Volumes/Data
+    ;;
+  apply)
+    umask 077
+    mkdir -p "$state"
+    ;;
+  restore) [[ -d "$state" ]] || {
+    echo 'No saved settings'; exit 0
+  } ;;
+  *)
+    echo "Usage: $0 [status|apply|restore]" >&2; exit 2
+    ;;
 esac
 
 preference() {
@@ -19,7 +30,7 @@ preference() {
     status) printf '%s %s = %s (profile %s)\n' "$domain" "$key" "$old" "$value" ;;
     apply)
       if [[ ! -f "$file" ]]; then
-        printf '%s\n' "$old" > "$file.tmp"
+        printf '%s\n' "$old" >"$file.tmp"
         mv "$file.tmp" "$file"
       fi
       defaults write "$domain" "$key" "-$type" "$value"

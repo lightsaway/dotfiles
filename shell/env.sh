@@ -13,17 +13,17 @@ export XDG_STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
 
 # Keep existing histories and caches in place. New hosts use XDG paths.
 if [[ ! -e "$HOME/.npm" ]]; then
-    export npm_config_cache="${npm_config_cache:-$XDG_CACHE_HOME/npm}"
+  export npm_config_cache="${npm_config_cache:-$XDG_CACHE_HOME/npm}"
 fi
 if [[ ! -e "$HOME/.lesshst" ]]; then
-    export LESSHISTFILE="${LESSHISTFILE:-$XDG_STATE_HOME/lesshst}"
+  export LESSHISTFILE="${LESSHISTFILE:-$XDG_STATE_HOME/lesshst}"
 fi
 
 # Editor
 if command -v vim >/dev/null; then
-    export EDITOR="${EDITOR:-vim}"
+  export EDITOR="${EDITOR:-vim}"
 else
-    export EDITOR="${EDITOR:-vi}"
+  export EDITOR="${EDITOR:-vi}"
 fi
 export GIT_EDITOR="${GIT_EDITOR:-$EDITOR}"
 

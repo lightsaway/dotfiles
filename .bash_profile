@@ -1,4 +1,4 @@
 source "$HOME/.profile"
 if [[ $- == *i* ]]; then
-    source "$HOME/.bashrc"
+  source "$HOME/.bashrc"
 fi

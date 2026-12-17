@@ -6,7 +6,9 @@ target=${2:-}
 cache=${XDG_CACHE_HOME:-"$HOME/.cache"}
 mac="$HOME/Library/Caches"
 
-fail() { echo "$*" >&2; exit 2; }
+fail() {
+  echo "$*" >&2; exit 2
+}
 show_size() {
   if [[ -d "$2" ]]; then
     printf '%-14s ' "$1"
@@ -30,34 +32,40 @@ case "$action" in
     show_size Coursier "$cache/coursier"
     show_size JetBrains "$mac/JetBrains"
     show_size JetBrains "$cache/JetBrains"
-    exit 0 ;;
-  preview|apply) ;;
+    exit 0
+    ;;
+  preview | apply) ;;
   *) fail 'Expected status, preview or apply' ;;
 esac
 
 case "$target" in
-  uv-prune|uv)
+  uv-prune | uv)
     dir=$(uv cache dir)
     if [[ "$target" == uv-prune ]]; then
       cmd=(uv cache prune --cache-dir "$dir")
     else
       cmd=(uv cache clean --cache-dir "$dir")
-    fi ;;
-  yarn|yarn-mac)
+    fi
+    ;;
+  yarn | yarn-mac)
     [[ $(yarn --version) == 1.* ]] || fail 'Requires Yarn Classic 1.x'
     base="$cache/yarn"
     if [[ "$target" == yarn-mac ]]; then base="$mac/Yarn"; fi
     dir="$base/v6"
     [[ ! -L "$base" ]] || fail "Refusing symlinked cache root: $base"
-    cmd=(yarn --cache-folder "$base" cache clean) ;;
+    cmd=(yarn --cache-folder "$base" cache clean)
+    ;;
   go)
     dir=$(go env GOCACHE)
-    cmd=(go clean -cache) ;;
+    cmd=(go clean -cache)
+    ;;
   *) fail 'Choose a cache from uv-prune, uv, yarn, yarn-mac or go' ;;
 esac
 
 [[ "$dir" == /* && "$dir" != / && ! -L "$dir" ]] || fail "Unsafe or disabled cache: $dir"
-if [[ ! -d "$dir" ]]; then echo "No cache at $dir"; exit 0; fi
+if [[ ! -d "$dir" ]]; then
+  echo "No cache at $dir"; exit 0
+fi
 [[ ! "$dir" -ef "$HOME" && ! "$dir" -ef / ]] || fail 'Refusing home or filesystem root'
 case "$target" in
   uv*) [[ -f "$dir/CACHEDIR.TAG" ]] || fail 'Missing uv cache marker' ;;

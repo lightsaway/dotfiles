@@ -18,7 +18,7 @@ cd "$tmp/test checkout"
 export HOME="$tmp/test home"
 export XDG_CONFIG_HOME="$HOME/custom config" XDG_STATE_HOME="$HOME/state"
 mkdir -p "$XDG_CONFIG_HOME/ghostty" "$HOME/.local/bin"
-echo original > "$XDG_CONFIG_HOME/ghostty/config"
+echo original >"$XDG_CONFIG_HOME/ghostty/config"
 ln -s missing "$HOME/.vimrc"
 bash scripts/link.sh --check >/dev/null
 [[ ! -L "$HOME/.dotfiles" ]]
@@ -31,7 +31,7 @@ bash bootstrap.sh --portable >/dev/null
 grep -qx original "$XDG_STATE_HOME"/dotfiles/backup.*/.config/ghostty/config
 [[ $(readlink "$XDG_STATE_HOME"/dotfiles/backup.*/.vimrc) == missing ]]
 [[ -z $(bash scripts/link.sh) ]]
-echo 'export EXTRA_LOADED=yes' > "$HOME/.extra"
+echo 'export EXTRA_LOADED=yes' >"$HOME/.extra"
 ln -s /usr/bin/true "$HOME/.local/bin/go"
 check_shell() {
   local shell=$1 profile=$2
@@ -58,7 +58,7 @@ check_shell() {
       [[ -f "$PWD/test cache/pruned" ]] || exit 14
     ' check "$profile" </dev/null
 }
-cat > "$HOME/.local/bin/uv" <<'STUB'
+cat >"$HOME/.local/bin/uv" <<'STUB'
 #!/bin/sh
 case "$*" in
   'cache dir') echo "$UV_CACHE_DIR" ;;

@@ -150,3 +150,19 @@ outdated: ## Check Go releases and installed package managers
 
 go-update: ## Update the local Go archive after checking its SHA-256 digest
 	@bash scripts/go-update.sh update
+
+.PHONY: lint fmt hooks check-startup
+shell_files := .bashrc .bash_profile .profile git/branches.sh shell/*.sh shell/*/*.sh scripts/*.sh bootstrap.sh legacy/install.sh mac/*.sh mac/.settings.osx
+lint: ## Check shell syntax, ShellCheck errors and formatting
+	@shellcheck -s bash -S error $(shell_files)
+	@shfmt -ln bash -i 2 -ci -d $(shell_files)
+	@for file in .zprofile .zshrc shell/zsh/*.zsh; do zsh -n "$$file" || exit 1; done
+
+fmt: ## Format Bash and shared shell files
+	@shfmt -ln bash -i 2 -ci -w $(shell_files)
+
+hooks: ## Install the repository's local Lefthook pre-commit checks
+	@lefthook install
+
+check-startup: ## Check isolated Bash and Zsh startup times
+	@python3 scripts/check-startup.py

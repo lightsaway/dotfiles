@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
-command -v nvim >/dev/null || { echo 'Neovim unavailable, skipping'; exit 0; }
+command -v nvim >/dev/null || {
+  echo 'Neovim unavailable, skipping'; exit 0
+}
 cd -P "$(dirname "${BASH_SOURCE[0]}")/.."
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
@@ -10,7 +12,7 @@ unset NVIM_APPNAME VIMINIT DOTFILES_NVIM_INSTALL
 mkdir "$XDG_CONFIG_HOME"
 cp -R nvim "$XDG_CONFIG_HOME/"
 cd "$tmp"
-cat > check.lua <<'LUA'
+cat >check.lua <<'LUA'
 local ok, err = pcall(function()
   assert(vim.v.errmsg == '', vim.v.errmsg)
   assert(vim.g.mapleader == ',')

@@ -76,6 +76,22 @@ Use `btm` for process monitoring and `dust` for disk usage.
 Existing npm caches and less histories stay in place. Fresh installations
 use XDG cache and state directories for those files.
 
+### Automated checks
+
+- Run `make check` with Bats, jq, Bash, Zsh, Git, Vim and Neovim installed for
+  full coverage. Bats tests use disposable directories, fake package managers
+  and a synthetic Go archive.
+- `make fmt` formats the shared Bash sources. `make lint` checks their formatting,
+  runs ShellCheck at error severity and checks Zsh syntax.
+- `make hooks` installs repository-local Lefthook checks. Commits run Gitleaks
+  on staged changes, Git whitespace checks and lint for shell changes.
+- `make check-startup` uses Python 3 to measure six warm starts after two warmups
+  in an isolated home. Use `STARTUP_LIMIT_MS=500 make check-startup` to change
+  the default 350 ms median limit on slower machines. Use `make bench-shell`
+  to measure your full installed profile.
+- GitHub Actions runs the portable suite on macOS and Ubuntu, scans the checkout
+  for secrets and evaluates all three Nix profiles without activating them.
+
 ### Cache cleanup
 
 In a new Bash or Zsh session, use the `cache` function from any directory.
@@ -389,7 +405,8 @@ It checks for the vulnerability scanner without contacting its database.
 Configured with [vim-plug](https://github.com/junegunn/vim-plug). Theme: **Catppuccin Mocha**. Leader key: `,`.
 
 The base config works without plugins. Run `make vim-plugins` to install vim-plug
-and update plugins. The Homebrew installer installs missing plugins. CoC manages
+and apply the plugin commits pinned in `vim/vimrc`. Change a pin explicitly to upgrade.
+The Homebrew installer installs missing plugins. CoC manages
 its own extensions. Vim stores swap and temporary write backups under
 `~/.vim/` and keeps undo history in `~/.vim/undodir/`. Go formatting prefers
 `goimports` and falls back to `gofmt`.

@@ -13,16 +13,18 @@ ln -s "$root" "$HOME/.dotfiles"
 ln -s "$root/git/config" "$HOME/.gitconfig"
 cd "$tmp"
 # Parse each Git shell shortcut under POSIX sh without executing its commands.
-git --list-cmds=builtins,others > commands
+git --list-cmds=builtins,others >commands
 count=0
 while IFS= read -r key; do
   value=$(git config -f "$root/git/config" --get "$key")
   case "$value" in
     !*) sh -n -c "${value#!}" ;;
     *) grep -Fx "${value%% *}" commands >/dev/null ||
-       { echo "Unknown Git command in $key" >&2; exit 1; } ;;
+      {
+        echo "Unknown Git command in $key" >&2; exit 1
+      } ;;
   esac
-  count=$((count+1))
+  count=$((count + 1))
 done < <(git config -f "$root/git/config" --name-only --get-regexp '^alias\.')
 [[ $count -gt 0 ]]
 for primary in main master; do
@@ -31,16 +33,16 @@ for primary in main master; do
   git config core.hooksPath /dev/null
   git config user.name Test
   git config user.email test@example.invalid
-  echo 'two words' > 'file with spaces'
+  echo 'two words' >'file with spaces'
   git add .
   git commit -qm 'test phrase'
   git contributors </dev/null | grep -q Test
-  echo staged >> 'file with spaces'
+  echo staged >>'file with spaces'
   git add .
-  echo unstaged >> 'file with spaces'
+  echo unstaged >>'file with spaces'
   changes=$(git d)
-  grep -qx '+staged' <<< "$changes"
-  grep -qx '+unstaged' <<< "$changes"
+  grep -qx '+staged' <<<"$changes"
+  grep -qx '+unstaged' <<<"$changes"
   git restore --staged --worktree -- 'file with spaces'
   git fm 'test phrase' | grep -q 'test phrase'
   git fc 'two words' | grep -q 'test phrase'
@@ -88,18 +90,18 @@ git tag -a signed-or-annotated -m preserve
 if git retag signed-or-annotated --apply 2>/dev/null; then exit 1; fi
 echo "Git checks passed ($count aliases)"
 cd "$tmp"
-cat > "$HOME/bin/ip" <<'STUB'
+cat >"$HOME/bin/ip" <<'STUB'
 #!/bin/sh
 echo '1: eth0 inet 192.0.2.1/24 scope global'
 STUB
-cat > "$HOME/bin/wl-copy" <<'STUB'
+cat >"$HOME/bin/wl-copy" <<'STUB'
 #!/bin/sh
 cat > "$HOME/copied"
 STUB
 cp "$HOME/bin/wl-copy" "$HOME/bin/wl-paste"
-printf '#!/bin/sh\nexit 77\n' > "$HOME/bin/dig"
+printf '#!/bin/sh\nexit 77\n' >"$HOME/bin/dig"
 chmod +x "$HOME"/bin/*
-cat > exercise.sh <<'TEST'
+cat >exercise.sh <<'TEST'
 uname() { echo Linux; }
 source "$HOME/.dotfiles/shell/env.sh" || exit 1
 source "$DOT_FOLDER/shell/interactive.sh" || exit 1

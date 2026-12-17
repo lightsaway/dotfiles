@@ -3,7 +3,9 @@
 set -euo pipefail
 action=$1
 shift
-fail() { echo "$*" >&2; exit 2; }
+fail() {
+  echo "$*" >&2; exit 2
+}
 
 default_branch() {
   local branch
@@ -21,7 +23,7 @@ default_branch() {
 
 case "$action" in
   retag)
-    [[ $# == 1 || ( $# == 2 && $2 == --apply ) ]] || fail 'Usage: git retag TAG [--apply]'
+    [[ $# == 1 || ($# == 2 && $2 == --apply) ]] || fail 'Usage: git retag TAG [--apply]'
     ref="refs/tags/$1"
     git check-ref-format "$ref" || fail 'Invalid tag name'
     old=$(git show-ref --verify --hash "$ref") || fail 'Local tag not found'
@@ -33,34 +35,38 @@ case "$action" in
       exit 0
     fi
     git push --no-follow-tags --force-with-lease="$ref:$old" origin ":$ref"
-    git update-ref --no-deref "$ref" "$target" "$old" ;;
+    git update-ref --no-deref "$ref" "$target" "$old"
+    ;;
   switch) git switch "$(default_branch)" ;;
   rebase)
     base=${1:-$(default_branch)}
     point=$(git merge-base HEAD "$base")
-    git rebase -i "$point" ;;
-  merged|cleanup)
-    [[ $# == 0 || ( $# == 1 && $1 == --apply ) ]] || fail 'Expected no arguments or --apply'
+    git rebase -i "$point"
+    ;;
+  merged | cleanup)
+    [[ $# == 0 || ($# == 1 && $1 == --apply) ]] || fail 'Expected no arguments or --apply'
     primary=$(default_branch)
     base=HEAD
     if [[ "$action" == cleanup ]]; then base=$primary; fi
     branches=$(git for-each-ref --merged="$base" --format='%(refname:strip=2)%09%(worktreepath)' refs/heads/)
     while IFS=$'\t' read -r branch worktree; do
-      case "$branch" in ''|main|master|"$primary") continue ;; esac
+      case "$branch" in '' | main | master | "$primary") continue ;; esac
       [[ -z "$worktree" ]] || continue
       if [[ ${1:-} == --apply ]]; then
         git branch -d -- "$branch"
       else
         printf '%s\n' "$branch"
       fi
-    done <<< "$branches"
-    if [[ $# == 0 ]]; then echo 'Preview only. Add --apply to delete listed branches.' >&2; fi ;;
+    done <<<"$branches"
+    if [[ $# == 0 ]]; then echo 'Preview only. Add --apply to delete listed branches.' >&2; fi
+    ;;
   merge-pr)
     [[ ${1:-} =~ ^[1-9][0-9]*$ && $# -le 2 ]] || fail 'Usage: git mpr NUMBER [branch]'
     branch=${2:-$(git symbolic-ref --short HEAD)}
     git show-ref --verify --quiet "refs/heads/$branch" || fail 'Specify an existing local branch'
     git fetch origin "refs/pull/$1/head"
     git switch -- "$branch"
-    git merge --no-ff -m "Merge pull request #$1" -m "Closes #$1." FETCH_HEAD ;;
+    git merge --no-ff -m "Merge pull request #$1" -m "Closes #$1." FETCH_HEAD
+    ;;
   *) fail 'Unknown branch action' ;;
 esac
