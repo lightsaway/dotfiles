@@ -61,8 +61,20 @@ home directory with `--impure`. Pure evaluations use the original example accoun
 - `make nix-update` refreshes the lock and evaluates profiles. Review and commit `flake.lock`.
 - `make nix-switch` applies the selected profile for the current account.
 - `make update` updates the Homebrew install and Vim plugins. Review `make brew-diff`
-  before explicitly pruning with `make brew-cleanup`. Nix generations are removed only by `make nix-gc`.
+  before explicitly pruning with `make brew-cleanup APPLY=1`. Nix generations are removed only by `make nix-gc`.
+- `make doctor` checks portable links, identity settings and active Go and Node paths offline.
+- `make outdated` queries Go, Homebrew and mise where available. Go checks need curl and jq.
+- `make go-update` updates only existing local Go archives linked from
+  `~/.local/bin/{go,gofmt}` to `~/.local/opt/goX.Y.Z/bin/`. It checks the
+  official archive digest and keeps the previous directory for recovery.
 - `make help` lists all commands.
+
+The package lists include mise for optional per-project version management.
+Use `mise exec` in a project that needs a different runtime. Global shell
+activation stays off so NVM, SDKMAN and local Go keep their precedence.
+Use `btm` for process monitoring and `dust` for disk usage.
+Existing npm caches and less histories stay in place. Fresh installations
+use XDG cache and state directories for those files.
 
 ### Cache cleanup
 
@@ -780,4 +792,4 @@ Use `command du`, `command ps` or `command cat` when you need the original comma
 |---|---|
 | `wav2mp3` | Convert all WAV to MP3 in current directory |
 | `wav2ogg` | Convert all WAV to OGG in current directory |
-| `wavDrop` | Delete all WAV files recursively |
+| `wavDrop` / `oggDrop` | Preview matching files recursively. Pass `--apply` to delete. |

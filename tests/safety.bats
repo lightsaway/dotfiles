@@ -74,3 +74,35 @@ STUB
   run env PATH="$HOME:$PATH" make brew-cleanup APPLY=1
   [[ "$output" == *--force* && "$output" == *--prune=all* ]]
 }
+
+@test "Go update rejects corrupt downloads and switches both verified tools" {
+  export PATH="$HOME/.local/bin:$PATH"
+  local base="$HOME/.local/opt/go1.2.3"
+  mkdir -p "$base/bin" "$HOME/.local/bin" "$HOME/go/bin"
+  for tool in go gofmt; do
+    printf '#!/bin/sh\necho go1.2.3\n' > "$base/bin/$tool"
+    printf '#!/bin/sh\necho go1.2.4\n' > "$HOME/go/bin/$tool"
+    chmod +x "$base/bin/$tool" "$HOME/go/bin/$tool"
+    ln -s "$base/bin/$tool" "$HOME/.local/bin/$tool"
+  done
+  tar -czf "$HOME/bundle" -C "$HOME" go
+  cat > "$HOME/.local/bin/curl" <<'STUB'
+#!/bin/bash
+if [[ $* == *mode=json* ]]; then
+  printf '[{"stable":true,"files":[{"version":"go1.2.4","filename":"go1.2.4.linux-amd64.tar.gz","sha256":"%s","os":"linux","arch":"amd64","kind":"archive"}]}]' "$HASH"
+else
+  cp "$HOME/bundle" "${!#}"
+fi
+STUB
+  printf '#!/bin/sh\ncase "$1" in -s) echo Linux;; -m) echo x86_64;; esac\n' > "$HOME/.local/bin/uname"
+  chmod +x "$HOME/.local/bin/"{curl,uname}
+  run env HASH="$(printf '%064d' 0)" bash scripts/go-update.sh update
+  [ "$status" -ne 0 ]
+  [[ "$output" == *'Checksum mismatch'* ]]
+  [ "$(readlink "$HOME/.local/bin/go")" = "$base/bin/go" ]
+  if command -v sha256sum >/dev/null; then hash=$(sha256sum "$HOME/bundle"); else hash=$(shasum -a 256 "$HOME/bundle"); fi
+  HASH="${hash%% *}" bash scripts/go-update.sh update
+  [ "$(go version)" = go1.2.4 ]
+  [ "$(gofmt)" = go1.2.4 ]
+  [ -x "$base/bin/go" ]
+}

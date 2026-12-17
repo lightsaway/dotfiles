@@ -42,6 +42,12 @@
     lazygit         # TUI for git
     lazydocker
     shellcheck
+    shfmt
+    gitleaks
+    lefthook
+    bats
+    bottom
+    mise
 
     # Modern CLI replacements
     dust            # better du

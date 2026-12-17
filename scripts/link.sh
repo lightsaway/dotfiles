@@ -6,8 +6,10 @@ dot="$HOME/.dotfiles"
 config=${XDG_CONFIG_HOME:-"$HOME/.config"}
 state=${XDG_STATE_HOME:-"$HOME/.local/state"}
 mode=${1:-apply}
-case "$mode" in apply|--check|--root-only|--rollback|--rollback-preview) ;; *) exit 2 ;; esac
-fail() { echo "$*" >&2; exit 1; }
+case "$mode" in apply | --check | --root-only | --rollback | --rollback-preview) ;; *) exit 2 ;; esac
+fail() {
+  echo "$*" >&2; exit 1
+}
 for dir in "$HOME" "$config" "$state"; do
   [[ $dir == /* && $dir != *$'\n'* ]] || fail "Expected an absolute directory path"
 done
@@ -40,7 +42,7 @@ link_config() {
   destinations[count]=$dst
   targets[count]=$target
   keys[count]=$key
-  count=$((count+1))
+  count=$((count + 1))
 }
 
 configs() {
@@ -61,7 +63,7 @@ configs() {
 }
 restore() {
   local i dst key target
-  for ((i=count-1; i>=0; i--)); do
+  for ((i = count - 1; i >= 0; i--)); do
     dst=${destinations[i]}
     key=${keys[i]}
     target=${targets[i]}
@@ -78,7 +80,7 @@ restore() {
 }
 if [[ $mode == --rollback* ]]; then
   [[ -s "$store/latest" ]] || fail "No portable install to roll back"
-  read -r id < "$store/latest"
+  read -r id <"$store/latest"
   [[ $id =~ ^backup\.[a-zA-Z0-9]+$ ]] || fail "Invalid backup name"
   backup="$store/$id"
   [[ $(<"$backup/root-path") == "$root" ]] || fail "Backup belongs to another checkout"
@@ -87,10 +89,12 @@ if [[ $mode == --rollback* ]]; then
     keys[count]=$key
     destinations[count]=$dst
     targets[count]=$target
-    count=$((count+1))
+    count=$((count + 1))
     echo "Undo link $dst"
-  done < "$backup/manifest"
-  if [[ $mode == --rollback-preview ]]; then echo 'Preview only. Run make rollback APPLY=1'; exit 0; fi
+  done <"$backup/manifest"
+  if [[ $mode == --rollback-preview ]]; then
+    echo 'Preview only. Run make rollback APPLY=1'; exit 0
+  fi
   restore
   if [[ -s "$backup/previous" ]]; then mv "$backup/previous" "$store/latest"; else unlink "$store/latest"; fi
   exit 0
@@ -98,35 +102,35 @@ fi
 
 link_config . "$dot" root
 if [[ $mode == --root-only ]]; then
-  if (( count )); then ln -s "$root" "$dot"; fi
+  if ((count)); then ln -s "$root" "$dot"; fi
   exit 0
 fi
 configs
-if (( ! count )); then exit 0; fi
+if ((! count)); then exit 0; fi
 preflight "$store"
 if [[ $mode == --check ]]; then exit 0; fi
 mkdir -p "$store"
 backup=$(mktemp -d "$store/backup.XXXXXXXX")
 echo "Install record: $backup"
-printf '%s\n' "$root" > "$backup/root-path"
+printf '%s\n' "$root" >"$backup/root-path"
 if [[ -s "$store/latest" ]]; then cp "$store/latest" "$backup/previous"; fi
 total=$count
 count=0
 trap 'exit 1' HUP INT TERM
 trap 'result=$?; if (( result )); then restore || echo "Recovery files: $backup" >&2; fi' EXIT
-for ((i=0; i<total; i++)); do
+for ((i = 0; i < total; i++)); do
   dst=${destinations[i]}
   key=${keys[i]}
   target=${targets[i]}
   mkdir -p "$(dirname "$dst")"
-  printf '%s\n' "$key" "$dst" "$target" >> "$backup/manifest"
-  count=$((i+1))
+  printf '%s\n' "$key" "$dst" "$target" >>"$backup/manifest"
+  count=$((i + 1))
   if exists "$dst"; then
     mkdir -p "$backup/$(dirname "$key")"
     mv "$dst" "$backup/$key"
   fi
   ln -s "$target" "$dst"
 done
-printf '%s\n' "${backup##*/}" > "$backup/id"
+printf '%s\n' "${backup##*/}" >"$backup/id"
 mv "$backup/id" "$store/latest"
 trap - EXIT HUP INT TERM

@@ -86,6 +86,12 @@ brew "git-extras"
 brew "lazygit"
 brew "lazydocker"
 brew "shellcheck"
+brew "shfmt" unless File.executable?(File.expand_path("~/.local/bin/shfmt"))
+brew "gitleaks" unless File.executable?(File.expand_path("~/.local/bin/gitleaks"))
+brew "lefthook" unless File.executable?(File.expand_path("~/.local/bin/lefthook"))
+brew "bats-core" unless File.executable?(File.expand_path("~/.local/bin/bats"))
+brew "bottom" unless File.executable?(File.expand_path("~/.local/bin/btm"))
+brew "mise" unless File.executable?(File.expand_path("~/.local/bin/mise"))
 brew "hyperfine" unless File.executable?(File.expand_path("~/.cargo/bin/hyperfine"))
 brew "gh"
 

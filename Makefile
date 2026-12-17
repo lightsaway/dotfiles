@@ -138,3 +138,15 @@ cache-clean: ## Preview CACHE=uv-prune|uv|yarn|yarn-mac|go. Add APPLY=1 to execu
 .PHONY: check-go
 check-go: ## Verify the installed Neovim Go stack with a temporary module and debugger
 	@LC_ALL=C bash scripts/check-go.sh
+
+.PHONY: doctor outdated go-update
+doctor: ## Check active tools, portable links, Git identity and runtime conflicts
+	@bash scripts/doctor.sh
+
+outdated: ## Check Go releases and installed package managers
+	@if command -v go >/dev/null; then bash scripts/go-update.sh check; fi
+	@if command -v brew >/dev/null; then HOMEBREW_NO_AUTO_UPDATE=1 brew outdated; fi
+	@if command -v mise >/dev/null; then mise outdated; fi
+
+go-update: ## Update the local Go archive after checking its SHA-256 digest
+	@bash scripts/go-update.sh update
