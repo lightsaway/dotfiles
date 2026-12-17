@@ -216,5 +216,16 @@ function wav2ogg() {
     ' _ {} \;
 }
 
-function wavDrop() { find . -type f -iname '*.wav' -print -delete; }
-function oggDrop() { find . -type f -iname '*.ogg' -print -delete; }
+_dotfiles_drop_audio() {
+    local extension=$1
+    shift
+    case $# in
+        0) find . -type f -iname "*.$extension" -print
+           echo "Preview only. Add --apply to delete matching files." >&2 ;;
+        1) [[ $1 == --apply ]] || return 2
+           find . -type f -iname "*.$extension" -print -delete ;;
+        *) return 2 ;;
+    esac
+}
+wavDrop() { _dotfiles_drop_audio wav "$@"; }
+oggDrop() { _dotfiles_drop_audio ogg "$@"; }

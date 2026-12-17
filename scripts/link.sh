@@ -6,45 +6,41 @@ dot="$HOME/.dotfiles"
 config=${XDG_CONFIG_HOME:-"$HOME/.config"}
 state=${XDG_STATE_HOME:-"$HOME/.local/state"}
 mode=${1:-apply}
-case "$mode" in apply|--check|--root-only) ;; *) exit 2 ;; esac
-case "$config" in /*) ;; *) echo "XDG_CONFIG_HOME must be absolute" >&2; exit 1 ;; esac
-case "$state" in /*) ;; *) echo "XDG_STATE_HOME must be absolute" >&2; exit 1 ;; esac
-
+case "$mode" in apply|--check|--root-only|--rollback|--rollback-preview) ;; *) exit 2 ;; esac
 fail() { echo "$*" >&2; exit 1; }
-if [[ -e "$dot" || -L "$dot" ]]; then
-  [[ "$dot" -ef "$root" ]] || fail "$dot points elsewhere. Refusing to mix checkouts."
-elif [[ "$mode" != --check ]]; then
-  ln -s "$root" "$dot"
-fi
-if [[ "$mode" == --root-only ]]; then exit 0; fi
+for dir in "$HOME" "$config" "$state"; do
+  [[ $dir == /* && $dir != *$'\n'* ]] || fail "Expected an absolute directory path"
+done
+store="$state/dotfiles"
+exists() { [[ -e "$1" || -L "$1" ]]; }
+preflight() {
+  local dir=$1
+  while ! exists "$dir"; do dir=$(dirname "$dir"); done
+  [[ -d "$dir" && -w "$dir" && -x "$dir" ]] || fail "Invalid or unwritable directory: $dir"
+}
 
-backup=
+# Record only links changed by this run. Never source a manifest as shell code.
+count=0
 link_config() {
-  local src=$1 dst=$2 key=$3
-  [[ -f "$root/$src" ]] || fail "Missing $src"
-  if [[ -L "$dst" && "$dst" -ef "$root/$src" ]]; then return; fi
-  [[ ! -d "$dst" ]] || fail "Refusing to replace directory $dst"
-  [[ ! -e "$dst" || -f "$dst" || -L "$dst" ]] || fail "Unexpected file type at $dst"
-  if [[ "$phase" == preview ]]; then
-    printf '%s -> %s\n' "$dst" "$dot/$src"
-    return
-  fi
-  mkdir -p "$(dirname "$dst")"
-  if [[ -e "$dst" || -L "$dst" ]]; then
-    if [[ -z "$backup" ]]; then
-      mkdir -p "$state/dotfiles"
-      backup=$(mktemp -d "$state/dotfiles/backup.XXXXXXXX")
-      echo "Saving replaced files in $backup"
+  local src=$1 dst=$2 key=$3 target="$dot/$1"
+  if [[ $key == root ]]; then
+    target=$root
+    if exists "$dot"; then
+      [[ "$dot" -ef "$root" ]] || fail "$dot points elsewhere. Refusing to mix checkouts."
+      return 0
     fi
-    mkdir -p "$backup/$(dirname "$key")"
-    mv "$dst" "$backup/$key"
+  else
+    [[ -f "$root/$src" ]] || fail "Missing $src"
+    if [[ -L "$dst" && "$dst" -ef "$root/$src" ]]; then return 0; fi
+    [[ ! -d "$dst" ]] || fail "Refusing to replace directory $dst"
+    [[ ! -e "$dst" || -f "$dst" || -L "$dst" ]] || fail "Unexpected file type at $dst"
   fi
-  if ! ln -s "$dot/$src" "$dst"; then
-    if [[ -n "$backup" && ( -e "$backup/$key" || -L "$backup/$key" ) ]]; then
-      mv "$backup/$key" "$dst"
-    fi
-    fail "Could not link $dst"
-  fi
+  preflight "$(dirname "$dst")"
+  if [[ "$mode" == --check ]]; then printf '%s -> %s\n' "$dst" "$target"; fi
+  destinations[count]=$dst
+  targets[count]=$target
+  keys[count]=$key
+  count=$((count+1))
 }
 
 configs() {
@@ -63,9 +59,74 @@ configs() {
     link_config "terminals/$file" "$config/$file" ".config/$file"
   done
 }
-phase=preview
-configs
-if [[ "$mode" == apply ]]; then
-  phase=apply
-  configs
+restore() {
+  local i dst key target
+  for ((i=count-1; i>=0; i--)); do
+    dst=${destinations[i]}
+    key=${keys[i]}
+    target=${targets[i]}
+    if exists "$dst"; then
+      if [[ -L $dst && $(readlink "$dst") == "$target" ]]; then
+        unlink "$dst" || return 1
+      else
+        echo "Kept changed file $dst. Check $backup" >&2
+        continue
+      fi
+    fi
+    if exists "$backup/$key"; then mv "$backup/$key" "$dst" || return 1; fi
+  done
+}
+if [[ $mode == --rollback* ]]; then
+  [[ -s "$store/latest" ]] || fail "No portable install to roll back"
+  read -r id < "$store/latest"
+  [[ $id =~ ^backup\.[a-zA-Z0-9]+$ ]] || fail "Invalid backup name"
+  backup="$store/$id"
+  [[ $(<"$backup/root-path") == "$root" ]] || fail "Backup belongs to another checkout"
+  while IFS= read -r key && IFS= read -r dst && IFS= read -r target; do
+    [[ -L "$dst" && $(readlink "$dst") == "$target" ]] || fail "Refusing to replace changed path: $dst"
+    keys[count]=$key
+    destinations[count]=$dst
+    targets[count]=$target
+    count=$((count+1))
+    echo "Undo link $dst"
+  done < "$backup/manifest"
+  if [[ $mode == --rollback-preview ]]; then echo 'Preview only. Run make rollback APPLY=1'; exit 0; fi
+  restore
+  if [[ -s "$backup/previous" ]]; then mv "$backup/previous" "$store/latest"; else unlink "$store/latest"; fi
+  exit 0
 fi
+
+link_config . "$dot" root
+if [[ $mode == --root-only ]]; then
+  if (( count )); then ln -s "$root" "$dot"; fi
+  exit 0
+fi
+configs
+if (( ! count )); then exit 0; fi
+preflight "$store"
+if [[ $mode == --check ]]; then exit 0; fi
+mkdir -p "$store"
+backup=$(mktemp -d "$store/backup.XXXXXXXX")
+echo "Install record: $backup"
+printf '%s\n' "$root" > "$backup/root-path"
+if [[ -s "$store/latest" ]]; then cp "$store/latest" "$backup/previous"; fi
+total=$count
+count=0
+trap 'exit 1' HUP INT TERM
+trap 'result=$?; if (( result )); then restore || echo "Recovery files: $backup" >&2; fi' EXIT
+for ((i=0; i<total; i++)); do
+  dst=${destinations[i]}
+  key=${keys[i]}
+  target=${targets[i]}
+  mkdir -p "$(dirname "$dst")"
+  printf '%s\n' "$key" "$dst" "$target" >> "$backup/manifest"
+  count=$((i+1))
+  if exists "$dst"; then
+    mkdir -p "$backup/$(dirname "$key")"
+    mv "$dst" "$backup/$key"
+  fi
+  ln -s "$target" "$dst"
+done
+printf '%s\n' "${backup##*/}" > "$backup/id"
+mv "$backup/id" "$store/latest"
+trap - EXIT HUP INT TERM

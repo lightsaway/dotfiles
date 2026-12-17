@@ -25,10 +25,16 @@ brew-sync: ## Install/upgrade packages from .brewfile
 	brew upgrade
 	brew bundle --file="$(BREWFILE)"
 
-brew-cleanup: ## Remove formulae/casks not in .brewfile + garbage collect
+brew-cleanup: ## Preview unmanaged packages and caches. Add APPLY=1 to prune
+ifeq ($(origin APPLY):$(APPLY),command line:1)
 	brew bundle cleanup --file="$(BREWFILE)" --force
 	brew autoremove
 	brew cleanup --prune=all
+else
+	brew bundle cleanup --file="$(BREWFILE)"
+	brew autoremove --dry-run
+	brew cleanup --dry-run
+endif
 
 brew-outdated: ## Show outdated packages
 	@brew outdated
@@ -68,6 +74,14 @@ vim-plugins: ## Install/update Vim plugins
 nvim-plugins: ## Install Neovim plugins
 	@bash scripts/nvim-plugins.sh
 
+.PHONY: rollback
+rollback: ## Preview the most recent link transaction. Add APPLY=1 to undo it
+ifeq ($(origin APPLY):$(APPLY),command line:1)
+	@bash scripts/link.sh --rollback
+else
+	@bash scripts/link.sh --rollback-preview
+endif
+
 link-preview: ## List config changes without writing anything
 	@bash scripts/link.sh --check
 
@@ -80,6 +94,7 @@ bench-shell: ## Benchmark installed Bash and Zsh startup with Hyperfine
 
 check: ## Run isolated portable install and shell checks
 	@LC_ALL=C bash scripts/check.sh
+	@if command -v bats >/dev/null; then LC_ALL=C bats tests; else echo "Install bats-core for safety tests"; fi
 	@LC_ALL=C bash scripts/check-aliases.sh
 	@LC_ALL=C bash scripts/check-cache.sh
 	@LC_ALL=C bash scripts/check-mac.sh

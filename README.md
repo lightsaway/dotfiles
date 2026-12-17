@@ -26,9 +26,15 @@ Linux clipboard integration uses wl-clipboard on Wayland or xclip on X11.
 On headless hosts tmux keeps its internal copy buffer.
 
 Conflicting files and symlinks move into a unique private directory under
-`${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/`. The installer prints its path.
-To undo a link, remove that symlink and move its saved file back. The backup's
-`.config/` corresponds to `${XDG_CONFIG_HOME:-$HOME/.config}`. Repeating the install
+`${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/`. The installer checks parent directories first and restores
+changed links on failure. `make rollback` previews the latest transaction.
+Use `make rollback APPLY=1` to restore it. Rollback stops if a managed link
+has been replaced. It leaves empty parent directories and recovery records.
+A crash or forced kill may require manual recovery from the printed backup path.
+`make brew-cleanup`, `wavDrop` and `oggDrop` preview by default. Use
+`make brew-cleanup APPLY=1` or pass `--apply` to the audio functions.
+
+Repeating the install
 skips correct links. Keep machine-specific shell settings in `~/.extra` and Git
 identity overrides in `~/.gitconfig-local`. Check `git var GIT_AUTHOR_IDENT` before
 committing on a new account. Git global writes can follow the symlink into this repo.
