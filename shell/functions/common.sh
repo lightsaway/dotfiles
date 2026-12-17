@@ -5,7 +5,9 @@ cache() (
   local action=preview
   case "${1:-}" in
     -h | --help)
-      printf '%s\n' 'cache [status]' 'cache <uv-prune|uv|yarn|yarn-mac|go> [--apply]' \
+      printf '%s\n' 'cache [status]' 'cache TARGET [--apply]' \
+        'Targets: uv-prune uv npm bun-prune bun pnpm yarn yarn-mac go go-mod cargo' \
+        '         docker docker-images playwright xcode zig' \
         'Cleanup previews by default. Use --apply to execute.'
       return 0
       ;;

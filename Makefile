@@ -132,7 +132,7 @@ cache_action := apply
 endif
 endif
 
-cache-clean: ## Preview CACHE=uv-prune|uv|yarn|yarn-mac|go. Add APPLY=1 to execute
+cache-clean: ## Preview shared CACHE=target. Add APPLY=1 to execute
 	@bash scripts/cache.sh $(cache_action) "$$CACHE"
 
 .PHONY: check-go

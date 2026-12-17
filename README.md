@@ -100,12 +100,16 @@ In a new Bash or Zsh session, use the `cache` function from any directory.
 cache                  # Show cache sizes
 cache uv-prune         # Preview the command
 cache uv-prune --apply # Remove unreachable uv entries
+cache bun-prune        # Preview Bun's age-based cleanup
+cache docker           # Check local engine usage and preview aged build-cache pruning
+cache cargo            # Count downloaded crate archives
 cache --help           # List targets
 ```
 
 The equivalent Make commands run from the checkout.
-The report includes Coursier and JetBrains for inspection only. It can take several
-minutes to scan a large directory.
+The report includes Coursier, JetBrains and Bun temporary caches for inspection
+only. Scanning large directories may take several minutes. Docker is queried
+only when explicitly selected.
 
 ```sh
 make cache-status
@@ -120,10 +124,28 @@ make cache-clean CACHE=uv-prune APPLY=1
 | `yarn-mac` | Yarn Classic's older `~/Library/Caches/Yarn/v6` cache |
 | `yarn` | Yarn Classic's `$XDG_CACHE_HOME/yarn/v6`, normally `~/.cache/yarn/v6` |
 | `go` | Go build artifacts. Downloaded modules remain available. |
+| `go-mod` | Shared Go module downloads under `~/go/pkg/mod` or `~/golang/pkg/mod` |
+| `npm` | The shared npm package cache via npm |
+| `bun-prune` | Bun packages older than 30 days on versions supporting `bun pm cache prune` |
+| `bun` | The entire shared Bun package cache |
+| `pnpm` | Unreferenced packages in the current pnpm version's shared store under `PNPM_HOME` |
+| `cargo` | Downloaded `.crate` archives in `~/.cargo/registry/cache`. Keeps sources, index and Git checkouts. |
+| `docker` | Unused local engine build cache with a seven-day age filter |
+| `docker-images` | Dangling images created more than seven days ago |
+| `playwright` | Shared Playwright browser and FFmpeg downloads. Reinstall browsers before testing. |
+| `xcode` | Shared module, SDK statistics and symbol caches on macOS |
+| `zig` | Shared compiler outputs and temporary files. Keeps downloaded packages. |
 
-Close active builds before cleanup. Full clears may require downloads or rebuilds.
-Cache size is an upper bound on potential savings. The commands leave Docker
-images, volumes, running containers and project directories alone.
+Only shared caches are in scope. No project sweep, `cargo clean`, project
+DerivedData, `node_modules` or project `target` deletion is supported.
+Cargo, Playwright, Xcode and Zig helpers require Python 3. Docker commands
+require a local Unix socket and reject explicit host and builder overrides.
+Docker previews show overall usage or all dangling images. The age filter
+runs when pruning, so the displayed totals can overstate savings. Containers,
+volumes and tagged images are excluded.
+
+Stop affected builds and applications before cleanup. Full clears can require
+downloads or rebuilds. Start with the prune targets where available.
 
 ### Tests
 
