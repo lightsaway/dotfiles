@@ -78,6 +78,13 @@ restore() {
     if exists "$backup/$key"; then mv "$backup/$key" "$dst" || return 1; fi
   done
 }
+# mkdir is atomic on both BSD and GNU systems. Never steal an existing lock.
+if [[ $mode != --check && $mode != --rollback-preview ]]; then
+  mkdir -p "$store"
+  lock="$store/install.lock"
+  mkdir "$lock" 2>/dev/null || fail "Install or rollback already in progress: $lock"
+  trap 'rmdir "$lock"' EXIT
+fi
 if [[ $mode == --rollback* ]]; then
   [[ -s "$store/latest" ]] || fail "No portable install to roll back"
   read -r id <"$store/latest"
@@ -117,7 +124,7 @@ if [[ -s "$store/latest" ]]; then cp "$store/latest" "$backup/previous"; fi
 total=$count
 count=0
 trap 'exit 1' HUP INT TERM
-trap 'result=$?; if (( result )); then restore || echo "Recovery files: $backup" >&2; fi' EXIT
+trap 'result=$?; if (( result )); then restore || echo "Recovery files: $backup" >&2; fi; rmdir "$lock"' EXIT
 for ((i = 0; i < total; i++)); do
   dst=${destinations[i]}
   key=${keys[i]}
@@ -133,4 +140,5 @@ for ((i = 0; i < total; i++)); do
 done
 printf '%s\n' "${backup##*/}" >"$backup/id"
 mv "$backup/id" "$store/latest"
-trap - EXIT HUP INT TERM
+trap - HUP INT TERM
+trap 'rmdir "$lock"' EXIT

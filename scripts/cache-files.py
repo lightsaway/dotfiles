@@ -11,6 +11,8 @@ if action not in ("preview", "apply"):
 home = Path.home()
 xdg = Path(os.environ.get("XDG_CACHE_HOME") or home / ".cache")
 mac = home / "Library/Caches"
+if target in ("zig", "playwright") and xdg not in (home / ".cache", mac):
+    raise SystemExit("Refusing a redirected XDG cache root")
 
 
 def check(path):

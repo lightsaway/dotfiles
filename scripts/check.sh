@@ -47,15 +47,15 @@ check_shell() {
       echo example > sample
       targz sample >/dev/null && tar -tzf sample.tar.gz | grep -qx sample || exit 6
       if targz sample 2>/dev/null; then exit 7; fi
-      export UV_CACHE_DIR="$PWD/test cache"
-      mkdir "$UV_CACHE_DIR" || exit 8
+      export UV_CACHE_DIR="$HOME/.cache/uv"
+      mkdir -p "$UV_CACHE_DIR" || exit 8
       touch "$UV_CACHE_DIR/CACHEDIR.TAG"
-      cache status | grep -q "test cache" || exit 9
+      cache status | grep -q "/.cache/uv" || exit 9
       cache uv-prune | grep -q "Preview only" || exit 10
       if cache uv-prune --apply extra 2>/dev/null; then exit 11; fi
       [[ ! -e "$UV_CACHE_DIR/pruned" ]] || exit 12
       cache uv-prune --apply >/dev/null || exit 13
-      [[ -f "$PWD/test cache/pruned" ]] || exit 14
+      [[ -f "$UV_CACHE_DIR/pruned" ]] || exit 14
     ' check "$profile" </dev/null
 }
 cat >"$HOME/.local/bin/uv" <<'STUB'
@@ -68,6 +68,7 @@ esac
 STUB
 chmod +x "$HOME/.local/bin/uv"
 check_shell "$(command -v bash)" .bashrc --norc
+unlink "$HOME/.cache/uv/pruned"
 if command -v zsh >/dev/null; then check_shell "$(command -v zsh)" .zshrc -f; fi
 DOTFILES_TEST_ROOT="$tmp" bash scripts/check-loaders.sh
 mkdir "$tmp/conflict"

@@ -32,7 +32,7 @@ if ! command -v nix >/dev/null; then
   if [[ ${1:-} == --switch ]]; then
     echo "Run make bootstrap first" >&2; exit 1
   fi
-  curl --proto '=https' --tlsv1.2 -fsSL https://install.determinate.systems/nix | sh -s -- install
+  bash scripts/verified-install.sh nix
   if [[ -r /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh ]]; then
     source /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh
   fi

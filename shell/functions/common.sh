@@ -253,3 +253,17 @@ _dotfiles_drop_audio() {
 }
 wavDrop() { _dotfiles_drop_audio wav "$@"; }
 oggDrop() { _dotfiles_drop_audio ogg "$@"; }
+
+cleanup() {
+  case $# in
+    0)
+      find . -type f -name .DS_Store -print
+      echo "Preview only. Add --apply to remove these files." >&2
+      ;;
+    1)
+      [[ $1 == --apply ]] || return 2
+      find . -type f -name .DS_Store -print -delete
+      ;;
+    *) return 2 ;;
+  esac
+}

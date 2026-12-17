@@ -106,3 +106,28 @@ STUB
   [ "$(gofmt)" = go1.2.4 ]
   [ -x "$base/bin/go" ]
 }
+
+@test "another transaction blocks link and rollback without taking its lock" {
+  mkdir -p "$XDG_STATE_HOME/dotfiles/install.lock"
+  for mode in apply --rollback --root-only; do
+    run bash scripts/link.sh "$mode"
+    [ "$status" -ne 0 ]
+    [[ "$output" == *install.lock* ]]
+    [ -d "$XDG_STATE_HOME/dotfiles/install.lock" ]
+  done
+  [ ! -e "$HOME/.dotfiles" ]
+}
+
+@test "a changed installer cannot execute" {
+  mkdir "$HOME/bin"
+  cat > "$HOME/bin/curl" <<'STUB'
+#!/bin/sh
+while [ "$1" != "-o" ]; do shift; done
+echo 'touch "$HOME/executed"' > "$2"
+STUB
+  chmod +x "$HOME/bin/curl"
+  run env PATH="$HOME/bin:$PATH" bash scripts/verified-install.sh rustup
+  [ "$status" -ne 0 ]
+  [[ "$output" == *mismatch* ]]
+  [ ! -f "$HOME/executed" ]
+}

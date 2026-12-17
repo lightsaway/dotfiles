@@ -112,3 +112,36 @@ STUB
   grep -Fx "pnpm --store-dir=$PNPM_HOME/store store prune" "$HOME/log"
   grep -Fx 'go clean -modcache' "$HOME/log"
 }
+
+@test "project cache overrides and symlinked parents cannot redirect cleanup" {
+  mkdir -p "$HOME/project/"{uv,go-build}
+  touch "$HOME/project/uv/CACHEDIR.TAG"
+  printf '#!/bin/sh\necho "$UV_CACHE_DIR"\n' > "$BATS_TEST_TMPDIR/bin/uv"
+  printf '#!/bin/sh\necho "$GOCACHE"\n' > "$BATS_TEST_TMPDIR/bin/go"
+  chmod +x "$BATS_TEST_TMPDIR/bin/"{uv,go}
+  export UV_CACHE_DIR="$HOME/project/uv" GOCACHE="$HOME/project/go-build"
+  for target in uv uv-prune go; do
+    run bash scripts/cache.sh preview "$target"
+    [ "$status" -ne 0 ]
+  done
+  export XDG_CACHE_HOME="$HOME/project"
+  run bash scripts/cache.sh preview uv
+  [ "$status" -ne 0 ]
+  export XDG_CACHE_HOME="$HOME/.cache" UV_CACHE_DIR="$HOME/.cache/uv"
+  ln -s "$HOME/project" "$HOME/.cache"
+  run bash scripts/cache.sh apply uv
+  [ "$status" -ne 0 ]
+}
+
+@test "cleanup previews DS_Store files and rejects unknown flags" {
+  source shell/functions/common.sh
+  cd "$HOME"
+  touch .DS_Store keep
+  cleanup
+  run cleanup --force
+  [ "$status" -ne 0 ]
+  [ -f .DS_Store ]
+  cleanup --apply
+  [ ! -e .DS_Store ]
+  [ -f keep ]
+}

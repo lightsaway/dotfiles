@@ -38,7 +38,7 @@ step "Homebrew"
 
 if ! command -v brew &>/dev/null; then
   info "Installing Homebrew..."
-  /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+  bash "$SCRIPT_DIR/scripts/verified-install.sh" brew
   # Source brew for current session (Apple Silicon)
   if [ -f /opt/homebrew/bin/brew ]; then
     eval "$(/opt/homebrew/bin/brew shellenv)"
@@ -91,7 +91,7 @@ step "SDKMAN"
 
 if [ ! -d "${HOME}/.sdkman" ]; then
   info "Installing SDKMAN..."
-  curl -fsSL "https://get.sdkman.io?rcupdate=false" | bash
+  bash "$SCRIPT_DIR/scripts/verified-install.sh" sdkman
 else
   info "SDKMAN already installed"
 fi
@@ -103,7 +103,7 @@ step "Rust"
 
 if ! command -v rustup &>/dev/null; then
   info "Installing Rust..."
-  curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path
+  bash "$SCRIPT_DIR/scripts/verified-install.sh" rustup
 else
   info "Rust already installed ($(rustc --version 2>/dev/null || echo 'unknown'))"
 fi
