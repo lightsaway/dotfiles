@@ -78,7 +78,7 @@ def backup():
     print(f"Verified {len(files)} encrypted files in {out}")
 
 
-def restore(args):
+def restore(args, check=False):
     apply = "--apply" in args
     if apply:
         args.remove("--apply")
@@ -104,6 +104,13 @@ def restore(args):
             print("Keep modified", path)
         else:
             print("Unchanged", path)
+    if check:
+        new = [p.name for p in home.iterdir() if allowed.fullmatch(p.name) and p.name not in files]
+        for name in sorted(new):
+            print("Not backed up", name)
+        if missing or changed or new:
+            raise SystemExit("Backup differs. Review dot restore before making a new backup.")
+        return
     if not apply:
         print("Preview only. Add --apply to restore missing files.")
         return
@@ -118,6 +125,9 @@ def restore(args):
 
 if sys.argv[1:] == ["backup"]:
     backup()
+elif sys.argv[1:] == ["check"]:
+    require(any(store.glob("*.age")), "No backups yet. Run dot backup.")
+    restore([], check=True)
 elif sys.argv[1:2] == ["restore"]:
     restore(sys.argv[2:])
 else:

@@ -38,3 +38,16 @@ setup() {
   [ "$status" -ne 0 ]
   [ ! -e "$HOME/.extra" ]
 }
+
+@test "health check reports missing, modified and newly added private settings" {
+  python3 scripts/private-backup.py backup
+  python3 scripts/private-backup.py check
+  echo other > "$HOME/.gitconfig-new"
+  echo changed > "$HOME/.extra"
+  unlink "$HOME/.gitconfig-work"
+  run python3 scripts/private-backup.py check
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"Not backed up"* && "$output" == *"Keep modified"* && "$output" == *"Missing"* ]]
+  [ "$(cat "$HOME/.extra")" = changed ]
+  [ ! -e "$HOME/.gitconfig-work" ]
+}

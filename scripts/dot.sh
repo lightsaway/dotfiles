@@ -7,9 +7,9 @@ root="$HOME/.dotfiles"
 command_name=${1:-help}
 if (($#)); then shift; fi
 case "$command_name" in
-  schedule)
+  schedule | health | report | history)
     cd "$root"
-    exec bash scripts/health.sh schedule "$@"
+    exec bash scripts/health.sh "$command_name" "$@"
     ;;
   restore) exec python3 "$root/scripts/private-backup.py" restore "$@" ;;
   cache)
@@ -27,7 +27,8 @@ case "$command_name" in
   help | -h | --help)
     printf '%s\n' 'dot status | doctor | versions | drift | aliases | check' \
       'dot cache [target] [--apply] | benchmark | outdated | update' \
-      'dot backup | restore [file.age] [--apply] | health | schedule'
+      'dot backup | restore [file.age] [--apply] | health [--quiet] | schedule' \
+      'dot report [NUMBER|--diff] | history'
     ;;
   doctor | check | outdated) exec make "$command_name" ;;
   update)
@@ -56,7 +57,6 @@ case "$command_name" in
     bash scripts/doctor.sh
     ;;
   drift) exec python3 scripts/drift.py ;;
-  health) exec bash scripts/health.sh "$command_name" ;;
   *)
     echo "Unknown command: $command_name. Run dot help." >&2; exit 2
     ;;

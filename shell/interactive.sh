@@ -31,3 +31,8 @@ if command -v nvm >/dev/null; then
 fi
 
 source "$DOT_FOLDER/shell/commands.sh"
+
+# One local file check. Never run a health check on startup.
+if [[ -t 0 && -t 2 && $- != *c* && -s "$HOME/.local/state/dotfiles/health.attention" ]]; then
+  printf '%s\n' 'Workstation checks need attention. Run dot report.' >&2
+fi

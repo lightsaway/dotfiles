@@ -10,7 +10,7 @@ marker = "# managed-by-dotfiles-health"
 shell = os.environ.get("SHELL", "/bin/sh")
 if not shell.startswith("/") or any(c not in "/-_.abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789" for c in shell):
     raise SystemExit("Expected a plain absolute shell path")
-entry = f"""0 10 * * 1 {shell} -lc '"$HOME/.local/bin/dotfiles" health' {marker}"""
+entry = f"""0 10 * * 1 {shell} -lc '"$HOME/.local/bin/dotfiles" health --quiet' {marker}"""
 if "--apply" not in args:
     print("Remove" if "--remove" in args else "Install", entry)
     print("Preview only. Add --apply to change your crontab.")

@@ -5,7 +5,7 @@ dot() {
       alias
       git -C "$DOT_FOLDER" aliases
       ;;
-    help | status | doctor | versions | check | drift | cache | benchmark | outdated | update | backup | restore | health | schedule)
+    help | status | doctor | versions | check | drift | cache | benchmark | outdated | update | backup | restore | health | report | history | schedule)
       command bash "$DOT_FOLDER/scripts/dot.sh" "$@"
       ;;
     *)
@@ -21,7 +21,7 @@ dot() {
   esac
 }
 _dotfiles_complete() {
-  local choices=(help status doctor versions aliases check drift cache benchmark outdated update backup restore health schedule)
+  local choices=(help status doctor versions aliases check drift cache benchmark outdated update backup restore health report history schedule)
   local targets=(status uv-prune uv npm bun-prune bun pnpm yarn yarn-mac go go-mod cargo docker docker-images playwright xcode zig)
   if [[ -n ${ZSH_VERSION:-} ]]; then
     if [[ $CURRENT == 2 ]]; then
@@ -30,12 +30,20 @@ _dotfiles_complete() {
       compadd -- "${targets[@]}"
     elif [[ ${words[2]} == cache && $CURRENT == 4 ]]; then
       compadd -- --apply
+    elif [[ ${words[2]} == report && $CURRENT == 3 ]]; then
+      compadd -- --diff
+    elif [[ ${words[2]} == health && $CURRENT == 3 ]]; then
+      compadd -- --quiet
     elif [[ ${words[2]} == restore ]]; then _files -g '*.age'; fi
   else
     if [[ $COMP_CWORD == 2 && ${COMP_WORDS[1]} == cache ]]; then
       choices=("${targets[@]}")
     elif [[ $COMP_CWORD == 3 && ${COMP_WORDS[1]} == cache ]]; then
       choices=(--apply)
+    elif [[ $COMP_CWORD == 2 && ${COMP_WORDS[1]} == report ]]; then
+      choices=(--diff)
+    elif [[ $COMP_CWORD == 2 && ${COMP_WORDS[1]} == health ]]; then
+      choices=(--quiet)
     elif [[ $COMP_CWORD != 1 ]]; then return 0; fi
     COMPREPLY=($(compgen -W "${choices[*]}" -- "${COMP_WORDS[COMP_CWORD]}"))
   fi

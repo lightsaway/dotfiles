@@ -46,6 +46,7 @@ STUB
   [ "$(cat "$HOME/jobs")" = '# keep' ]
   bash scripts/dot.sh schedule --apply
   bash scripts/dot.sh schedule --apply
+  grep -q "health --quiet" "$HOME/jobs"
   [ "$(grep -c managed-by-dotfiles-health "$HOME/jobs")" = 1 ]
   bash scripts/dot.sh schedule --remove --apply
   [ "$(cat "$HOME/jobs")" = '# keep' ]
