@@ -60,3 +60,27 @@ STUB
   [[ "$output" == *"/.cache/uv"*"/.npm/_cacache"* ]]
   [[ "$output" != *"/project"* ]]
 }
+
+@test "j delegates to zoxide in both interactive shells and preserves argument boundaries" {
+  cat > "$HOME/bin/zoxide" <<'STUB'
+#!/bin/sh
+case "$*" in
+  'init bash'|'init zsh') echo 'z() { [[ $# == 2 && $1 == pgmq && $2 == "two words" ]] && cd "$HOME/pgmq"; }' ;;
+  *) exit 1 ;;
+esac
+STUB
+  chmod +x "$HOME/bin/zoxide"
+  mkdir "$HOME/pgmq"
+  for shell in bash zsh; do
+    command -v "$shell" >/dev/null || continue
+    opts=(--noprofile --norc)
+    if [[ $shell == zsh ]]; then opts=(-f); fi
+    run "$shell" "${opts[@]}" -ic '
+      source "$DOT_FOLDER/shell/interactive.sh"
+      j pgmq "two words" && [[ $PWD -ef "$HOME/pgmq" ]] || exit 1
+      j missing && exit 1
+      exit 0
+    '
+    [ "$status" -eq 0 ]
+  done
+}

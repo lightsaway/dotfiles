@@ -493,6 +493,11 @@ Use `make bench-shell` with Hyperfine to time installed interactive shells.
 
 **Oh-my-zsh plugins**: git, kubectl, docker, dotenv, docker-compose, tmux.
 
+In Bash and Zsh, `j pgmq` and `z pgmq` use the same zoxide history.
+Use `zi pgmq` to pick among matches with fzf. Visit a directory once with
+`cd` to teach zoxide its path. When migrating from Autojump with zoxide 0.10,
+run `zoxide import autojump --merge` once to keep existing history.
+
 **Additional integrations**: thefuck (command correction), atuin (searchable shell history), zoxide (smart cd), direnv (per-directory env), fzf (fuzzy finder).
 
 ### Git

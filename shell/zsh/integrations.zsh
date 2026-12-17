@@ -14,12 +14,6 @@ bindkey "\e\e[C" forward-word
 # Tool integrations
 # =============================================================================
 
-if command -v zoxide &>/dev/null; then
-  eval "$(zoxide init zsh)"
-elif [[ -n "$HOMEBREW_PREFIX" && -s "$HOMEBREW_PREFIX/etc/autojump.sh" ]]; then
-  source "$HOMEBREW_PREFIX/etc/autojump.sh"
-fi
-
 # thefuck
 if command -v thefuck &>/dev/null; then
   # Avoid starting Python for every interactive shell.

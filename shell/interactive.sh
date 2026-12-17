@@ -19,6 +19,22 @@ esac
 [[ -f "${_DOTFILES_SHELL}/functions/common.sh" ]] && source "${_DOTFILES_SHELL}/functions/common.sh"
 unset _DOTFILES_SHELL
 
+# Keep the Autojump shortcut while sharing zoxide's history and directory hook.
+if command -v zoxide >/dev/null; then
+  if ! typeset -f z >/dev/null; then
+    if [[ -n ${ZSH_VERSION:-} ]]; then
+      eval "$(zoxide init zsh)"
+    else
+      eval "$(zoxide init bash)"
+    fi
+  fi
+  if typeset -f z >/dev/null && ! command -v j >/dev/null; then
+    j() { z "$@"; }
+  fi
+elif [[ -n ${HOMEBREW_PREFIX:-} && -s "$HOMEBREW_PREFIX/etc/autojump.sh" ]]; then
+  source "$HOMEBREW_PREFIX/etc/autojump.sh"
+fi
+
 # Load only NVM's lightweight completion after shell completion is initialized.
 if command -v nvm >/dev/null; then
   for _completion in "$NVM_DIR/bash_completion" "${HOMEBREW_PREFIX:-/opt/homebrew}/opt/nvm/etc/bash_completion.d/nvm" /usr/local/opt/nvm/etc/bash_completion.d/nvm; do
