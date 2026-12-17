@@ -22,7 +22,7 @@ dot() {
 }
 _dotfiles_complete() {
   local choices=(help status doctor versions aliases check drift cache benchmark outdated update backup restore health report history schedule)
-  local targets=(status uv-prune uv npm bun-prune bun pnpm yarn yarn-mac go go-mod cargo docker docker-images playwright xcode zig)
+  local targets=(status all --apply uv-prune uv npm bun-prune bun pnpm yarn yarn-mac go go-mod cargo docker docker-images playwright xcode zig)
   if [[ -n ${ZSH_VERSION:-} ]]; then
     if [[ $CURRENT == 2 ]]; then
       compadd -- "${choices[@]}"

@@ -228,7 +228,9 @@ use XDG cache and state directories for those files.
 In a new Bash or Zsh session, use the `cache` function from any directory.
 
 ```sh
-cache                  # Show cache sizes
+dot cache              # Show cache sizes
+dot cache all          # Preview bulk cleanup
+dot cache all --apply  # Run bulk cleanup (also dot cache --apply)
 cache uv-prune         # Preview the command
 cache uv-prune --apply # Remove unreachable uv entries
 cache bun-prune        # Preview Bun's age-based cleanup
@@ -237,6 +239,14 @@ cache cargo            # Count downloaded crate archives
 cache --help           # List targets
 ```
 
+Bulk cleanup covers npm, Bun, both standard pnpm stores, Yarn Classic, Go
+build and module caches, Cargo downloads, Playwright browsers, Zig, macOS
+Xcode caches, uv pruning and local Docker build cache older than seven days.
+Expect fresh downloads and rebuilds. Reinstall Playwright browsers before
+running browser tests. Use separate targets for a full uv purge or dangling
+Docker images. Missing tools are skipped. A failed target leaves other
+targets running and the command returns a nonzero status at the end.
+
 The equivalent Make commands run from the checkout.
 The report includes Coursier, JetBrains and Bun temporary caches for inspection
 only. Scanning large directories may take several minutes. Docker is queried
@@ -244,6 +254,8 @@ only when explicitly selected.
 
 ```sh
 make cache-status
+make cache-clean CACHE=all
+make cache-clean CACHE=all APPLY=1
 make cache-clean CACHE=uv-prune
 make cache-clean CACHE=uv-prune APPLY=1
 ```

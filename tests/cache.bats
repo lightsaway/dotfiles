@@ -145,3 +145,56 @@ STUB
   [ ! -e .DS_Store ]
   [ -f keep ]
 }
+
+@test "bulk cleanup previews by default and applies only shared caches via both spellings" {
+  export DOT_FOLDER="$PWD"
+  source shell/functions/common.sh
+  local bin="$BATS_TEST_TMPDIR/bin"
+  for tool in bash dirname python3; do ln -s "$(command -v "$tool")" "$bin/$tool"; done
+  cat > "$bin/uv" <<'STUB'
+#!/bin/sh
+case "$*" in
+  'cache dir') echo "$HOME/.cache/uv" ;;
+  *) echo "$*" >> "$HOME/log" ;;
+esac
+STUB
+  cat > "$bin/pnpm" <<'STUB'
+#!/bin/sh
+case "$*" in
+  "--store-dir=$HOME/.local/share/pnpm/store store path") echo "$HOME/.local/share/pnpm/store/v10" ;;
+  "--store-dir=$HOME/.local/share/pnpm/store store prune") echo prune >> "$HOME/pnpm.log" ;;
+  *) exit 2 ;;
+esac
+STUB
+  export PNPM_HOME="$HOME/project/pnpm"
+  mkdir -p "$HOME/.local/share/pnpm/store/v10" "$PNPM_HOME/store/v10"
+  chmod +x "$bin/uv" "$bin/pnpm"
+  mkdir -p "$HOME/.cache/uv" "$HOME/.cache/zig/"{h,b} "$HOME/project/target"
+  touch "$HOME/.cache/uv/CACHEDIR.TAG" "$HOME/project/target/keep"
+  # Use the real wrapper with an isolated checkout link.
+  ln -s "$PWD" "$HOME/.dotfiles"
+  local make_bin
+  make_bin=$(command -v make)
+  PATH="$bin" run bash scripts/dot.sh cache all
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"dot cache all --apply"* ]]
+  PATH="$bin" run "$make_bin" cache-clean CACHE=all
+  [ "$status" -eq 0 ]
+  [ -d "$HOME/.cache/zig/b" ] && [ ! -s "$HOME/log" ] && [ ! -e "$HOME/pnpm.log" ]
+  PATH="$bin" run bash scripts/dot.sh cache --apply --apply
+  [ "$status" -ne 0 ]
+  [ -d "$HOME/.cache/zig/b" ]
+  PATH="$bin" run bash scripts/dot.sh cache --apply
+  [ "$status" -eq 0 ]
+  [ ! -e "$HOME/.cache/zig/b" ] && [ -e "$HOME/project/target/keep" ]
+  [ "$(<"$HOME/pnpm.log")" = prune ]
+  [[ "$(<"$HOME/log")" == "cache prune --cache-dir $HOME/.cache/uv" ]]
+  PATH="$bin" run cache all
+  [ "$status" -eq 0 ]
+  mkdir "$HOME/.cache/zig/"{h,b}
+  unlink "$HOME/.cache/uv/CACHEDIR.TAG"
+  PATH="$bin" run cache all --apply
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"Missing uv cache marker"* && "$output" == *"Failed: uv-prune"* ]]
+  [ ! -e "$HOME/.cache/zig/b" ]
+}

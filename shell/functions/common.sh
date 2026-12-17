@@ -6,10 +6,20 @@ cache() (
   case "${1:-}" in
     -h | --help)
       printf '%s\n' 'cache [status]' 'cache TARGET [--apply]' \
+        'cache all [--apply]  (cache --apply is shorthand for cache all --apply)' \
+        'All includes shared downloads, Playwright browsers and aged Docker build cache.' \
+        'Uses uv-prune. Docker images and inspection-only caches are excluded.' \
         'Targets: uv-prune uv npm bun-prune bun pnpm yarn yarn-mac go go-mod cargo' \
         '         docker docker-images playwright xcode zig' \
         'Cleanup previews by default. Use --apply to execute.'
       return 0
+      ;;
+    --apply)
+      if (($# != 1)); then
+        cache --help >&2; return 2
+      fi
+      set -- all
+      action=apply
       ;;
     '' | status)
       if (($# > 1)); then

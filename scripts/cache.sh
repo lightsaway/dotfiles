@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Preview by default. Operate on one shared cache at a time.
+# Preview by default. Bulk runs use the same checks as individual targets.
 set -euo pipefail
 scripts=$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 action=${1:-preview}
@@ -16,6 +16,57 @@ case "$action" in
   preview | apply) ;;
   *) fail 'Expected status, preview or apply' ;;
 esac
+
+if [[ $target == all ]]; then
+  # Keep uv-linked environments intact. Docker images are separate from build cache.
+  targets=(uv-prune npm bun pnpm yarn go go-mod cargo playwright zig docker)
+  if [[ $OSTYPE == darwin* ]]; then targets+=(yarn-mac xcode); fi
+  failed=''
+  skipped=''
+  for item in "${targets[@]}"; do
+    case "$item" in
+      uv-prune) tool=uv ;;
+      go-mod) tool=go ;;
+      yarn-mac) tool=yarn ;;
+      cargo | playwright | zig | xcode) tool=python3 ;;
+      *) tool=$item ;;
+    esac
+    if ! command -v "$tool" >/dev/null; then
+      skipped="$skipped $item"
+      continue
+    fi
+    if [[ $item == cargo && ! -d "$HOME/.cargo/registry/cache" ]]; then continue; fi
+    if [[ $item == zig && ! -d "$cache/zig" ]]; then continue; fi
+    if [[ $item == yarn && ! -d "$cache/yarn/v6" ]]; then continue; fi
+    if [[ $item == yarn-mac && ! -d "$mac/Yarn/v6" ]]; then continue; fi
+    if [[ $item == pnpm ]]; then
+      # Never inherit a project store or another account's PNPM_HOME.
+      for pnpm_home in "$HOME/.local/share/pnpm" "$HOME/Library/pnpm"; do
+        if [[ ! -d "$pnpm_home/store" ]]; then continue; fi
+        printf '\n[pnpm]\n'
+        if ! PNPM_HOME="$pnpm_home" bash "$scripts/cache.sh" "$action" pnpm; then
+          failed="$failed pnpm"
+        fi
+      done
+      continue
+    fi
+    printf '\n[%s]\n' "$item"
+    if ! bash "$scripts/cache.sh" "$action" "$item"; then
+      failed="$failed $item"
+    fi
+  done
+  if [[ -n $skipped ]]; then echo "Skipped (tool unavailable):$skipped"; fi
+  if [[ -n $failed ]]; then
+    echo "Failed:$failed" >&2
+    exit 1
+  fi
+  if [[ $action == preview ]]; then
+    echo "Preview only. Run 'dot cache all --apply' to clean shared caches."
+  else
+    echo 'Shared cache cleanup complete.'
+  fi
+  exit 0
+fi
 
 case "$target" in
   yarn | npm | playwright | zig)

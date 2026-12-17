@@ -29,7 +29,7 @@ test_make() {
   env -i HOME="$HOME" PATH="$tmp/bin:$PATH" UV_CACHE_DIR="$UV_CACHE_DIR" APPLY=1 \
     make cache-clean "$@" >/dev/null
 }
-if test_make CACHE=all APPLY=1 2>/dev/null; then exit 1; fi
+if test_make CACHE=unknown APPLY=1 2>/dev/null; then exit 1; fi
 if test_make CACHE=uv APPLY=1 2>/dev/null; then exit 1; fi
 echo 'Signature: 8a477f597d28d172789f06886806bc55' >"$UV_CACHE_DIR/CACHEDIR.TAG"
 test_make CACHE=uv

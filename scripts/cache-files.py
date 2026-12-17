@@ -30,13 +30,14 @@ def clean_children(root, pattern, marker=None):
     if not root.is_dir():
         print(f"No cache at {root}")
         return
-    if marker and (not (root / marker).is_dir() or (root / marker).is_symlink()):
-        raise SystemExit(f"Missing cache marker: {marker}")
     entries = [p for p in sorted(root.iterdir()) if re.fullmatch(pattern, p.name) and p.is_dir()]
-    for entry in entries:
-        check(entry)
     if not entries:
         print(f"No matching cache entries at {root}")
+        return
+    if marker and (not (root / marker).is_dir() or (root / marker).is_symlink()):
+        raise SystemExit(f"Missing cache marker: {marker}")
+    for entry in entries:
+        check(entry)
     for entry in entries:
         print("Remove" if action == "apply" else "Candidate", entry, flush=True)
         if action == "apply":
