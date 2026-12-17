@@ -10,48 +10,9 @@ mac="$HOME/Library/Caches"
 fail() {
   echo "$*" >&2; exit 2
 }
-show_size() {
-  if [[ -d "$2" ]]; then
-    printf '%-14s ' "$1"
-    du -sh "$2"
-  fi
-}
-
 [[ $# -le 2 ]] || fail 'Too many arguments'
 case "$action" in
-  status)
-    show_size npm "${npm_config_cache:-$HOME/.npm}/_cacache"
-    show_size bun "${BUN_INSTALL_CACHE_DIR:-${BUN_INSTALL:-$HOME/.bun}/install/cache}"
-    show_size bun-temp "$cache/bun/@t@"
-    show_size bun-temp "$mac/bun/@t@"
-    show_size pnpm "${PNPM_HOME:-$HOME/.local/share/pnpm}/store"
-    show_size cargo "$HOME/.cargo/registry/cache"
-    show_size zig "$cache/zig"
-    show_size playwright "$mac/ms-playwright"
-    show_size playwright "$cache/ms-playwright"
-    for name in ModuleCache SDKStatCaches SymbolCache; do
-      show_size xcode "$HOME/Library/Developer/Xcode/DerivedData/$name.noindex"
-    done
-    if command -v docker >/dev/null; then
-      echo 'Use cache docker for a live Docker report.'
-    fi
-    if command -v uv >/dev/null; then
-      uv_dir=$(uv cache dir)
-      show_size uv "$uv_dir"
-    fi
-    if command -v go >/dev/null; then
-      go_dir=$(go env GOCACHE)
-      show_size go "$go_dir"
-      show_size go-mod "$(go env GOMODCACHE)"
-    fi
-    show_size yarn "$cache/yarn/v6"
-    show_size yarn-mac "$mac/Yarn/v6"
-    show_size Coursier "$mac/Coursier"
-    show_size Coursier "$cache/coursier"
-    show_size JetBrains "$mac/JetBrains"
-    show_size JetBrains "$cache/JetBrains"
-    exit 0
-    ;;
+  status) exec python3 "$scripts/cache-report.py" ;;
   preview | apply) ;;
   *) fail 'Expected status, preview or apply' ;;
 esac

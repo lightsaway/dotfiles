@@ -29,3 +29,5 @@ if command -v nvm >/dev/null; then
   done
   unset _completion
 fi
+
+source "$DOT_FOLDER/shell/commands.sh"

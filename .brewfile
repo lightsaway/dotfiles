@@ -86,6 +86,8 @@ brew "git-extras"
 brew "lazygit"
 brew "lazydocker"
 brew "shellcheck"
+brew "age" unless File.executable?(File.expand_path("~/.local/bin/age"))
+brew "actionlint" unless File.executable?(File.expand_path("~/.local/bin/actionlint"))
 brew "shfmt" unless File.executable?(File.expand_path("~/.local/bin/shfmt"))
 brew "gitleaks" unless File.executable?(File.expand_path("~/.local/bin/gitleaks"))
 brew "lefthook" unless File.executable?(File.expand_path("~/.local/bin/lefthook"))

@@ -25,7 +25,7 @@ if ! git config --includes --list >/dev/null; then problem 'Invalid Git configur
 for key in user.name user.email; do
   git config --get "$key" >/dev/null || problem "Set $key in ~/.gitconfig-local"
 done
-for tool in zsh vim nvim node go gofmt gopls shfmt shellcheck gitleaks bats mise lefthook btm dust; do
+for tool in zsh vim nvim node go gofmt gopls shfmt shellcheck gitleaks bats mise lefthook btm dust age age-keygen actionlint; do
   if binary=$(command -v "$tool"); then
     printf '%-12s %s\n' "$tool" "$binary"
   else

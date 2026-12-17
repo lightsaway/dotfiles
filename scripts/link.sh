@@ -50,6 +50,7 @@ configs() {
   for file in .profile .bash_profile .bashrc .zprofile .zshrc; do
     link_config "$file" "$HOME/$file" "$file"
   done
+  link_config scripts/dot.sh "$HOME/.local/bin/dotfiles" .local/bin/dotfiles
   link_config git/config "$HOME/.gitconfig" .gitconfig
   link_config vim/vimrc "$HOME/.vimrc" .vimrc
   link_config vim/coc-settings.json "$HOME/.vim/coc-settings.json" .vim/coc-settings.json

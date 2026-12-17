@@ -43,6 +43,8 @@
     lazydocker
     shellcheck
     shfmt
+    age
+    actionlint
     gitleaks
     lefthook
     bats
@@ -105,6 +107,8 @@
     enable = true;
     includes = [ { path = "${config.home.homeDirectory}/.dotfiles/git/config"; } ];
   };
+
+  home.file.".local/bin/dotfiles".source = ../../scripts/dot.sh;
 
   # Zsh
   programs.zsh = {
