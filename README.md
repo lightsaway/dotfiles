@@ -65,7 +65,7 @@ Graphviz stays accessible through `command dot`.
 | `dot status` | Show Git state, disk capacity and workstation checks |
 | `dot doctor` | Check links, dependencies, identity and runtime selection |
 | `dot versions` / `dot aliases` | Inspect active versions or shortcuts |
-| `dot drift` | Compare portable links, explicitly installed Homebrew leaves and casks with the checkout. Differences return a nonzero status. |
+| `dot drift` | Compare portable links, explicitly installed Homebrew formulae and casks with the shared and local Brewfiles. Differences return a nonzero status. |
 | `dot cache` | Measure shared caches in parallel and sort by disk usage |
 | `dot cache --help` | List cleanup previews and the explicit apply option |
 | `dot benchmark` / `dot check` | Benchmark startup or run the local regression suite |
@@ -114,6 +114,25 @@ On a fresh host, restore the key to the same path with mode 0600. Preview
 settings aside manually, then run `dot restore /path/to/snapshot.age --apply`.
 Only missing files are restored. An existing changed file blocks the operation.
 Omit the archive path to select the latest local snapshot.
+
+## Machine-specific Homebrew packages
+
+Keep shared packages in `.brewfile`. For packages unique to this checkout, create
+`.brewfile.local` next to it. Git ignores this file. Copy it separately if you
+want the same extras on another Mac.
+
+```ruby
+# One declaration per line, with double quotes
+brew "ollama"
+cask "miniconda"
+```
+
+Both files apply to installation, sync, drift checks and Bundle cleanup.
+The local file accepts only simple `brew` and `cask` entries, blank lines and
+whole-line comments. Remove the local entry when retiring a package so the
+next sync won't reinstall it. Run `dot drift` to find undeclared installs.
+Review `make brew-diff` separately before cleanup. It can also flag taps
+and dependencies that weren't explicitly installed.
 
 ## Maintenance
 

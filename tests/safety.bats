@@ -66,13 +66,15 @@ STUB
 }
 
 @test "brew cleanup ignores an inherited APPLY" {
-  printf '#!/bin/sh\necho "$@"\n' > "$HOME/brew"
+  printf '#!/bin/sh\n[ "$HOMEBREW_NO_AUTOREMOVE" = 1 ] || exit 1\necho "$@"\n' > "$HOME/brew"
   chmod +x "$HOME/brew"
   run env PATH="$HOME:$PATH" APPLY=1 make brew-cleanup
   [ "$status" -eq 0 ]
   [[ "$output" != *--force* && "$output" != *--prune=all* ]]
   run env PATH="$HOME:$PATH" make brew-cleanup APPLY=1
+  [ "$status" -eq 0 ]
   [[ "$output" == *--force* && "$output" == *--prune=all* ]]
+  [[ "$output" != *"brew autoremove"* ]]
 }
 
 @test "Go update rejects corrupt downloads and switches both verified tools" {

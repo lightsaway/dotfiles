@@ -25,21 +25,20 @@ brew-sync: ## Install/upgrade packages from .brewfile
 	brew upgrade
 	brew bundle --file="$(BREWFILE)"
 
+brew-cleanup brew-diff clean: export HOMEBREW_NO_AUTOREMOVE := 1
 brew-cleanup: ## Preview unmanaged packages and caches. Add APPLY=1 to prune
 ifeq ($(origin APPLY):$(APPLY),command line:1)
 	brew bundle cleanup --file="$(BREWFILE)" --force
-	brew autoremove
 	brew cleanup --prune=all
 else
 	brew bundle cleanup --file="$(BREWFILE)"
-	brew autoremove --dry-run
 	brew cleanup --dry-run
 endif
 
 brew-outdated: ## Show outdated packages
 	@brew outdated
 
-brew-diff: ## Show what's installed but not in .brewfile (dry run)
+brew-diff: ## Preview cleanup against shared and local packages
 	@brew bundle cleanup --file="$(BREWFILE)"
 
 # =============================================================================

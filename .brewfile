@@ -110,6 +110,7 @@ brew "maven"
 brew "scala"
 brew "ammonite-repl"
 brew "zig"
+brew "cmake"
 
 # =============================================================================
 # Cloud & Infrastructure
@@ -132,6 +133,7 @@ brew "htop"
 brew "watch"
 brew "cloc"
 brew "act"
+brew "k6"
 
 # =============================================================================
 # Network & Security
@@ -146,6 +148,8 @@ brew "ssh-copy-id"
 # File & Text Utilities
 # =============================================================================
 brew "p7zip"
+brew "pv"
+brew "pigz"
 brew "xz"
 brew "imagemagick"
 
@@ -154,10 +158,26 @@ brew "imagemagick"
 # =============================================================================
 brew "ffmpeg"
 brew "flac"
+brew "yt-dlp"
 
 # =============================================================================
 # Databases (dev)
 # =============================================================================
 brew "postgresql@14"
 brew "mysql-client"
+brew "libpq"
 brew "librdkafka"
+
+# Local packages are data. Never evaluate arbitrary Ruby from the ignored file.
+local_file = File.join(__dir__, ".brewfile.local")
+if File.exist?(local_file) || File.symlink?(local_file)
+  File.foreach(local_file).with_index(1) do |line, number|
+    line = line.strip
+    next if line.empty? || line.start_with?("#")
+
+    entry = line.match(/\A(brew|cask)\s+"([A-Za-z0-9_+@.\/-]+)"\z/)
+    raise "Invalid entry in .brewfile.local:#{number}" unless entry
+
+    entry[1] == "brew" ? brew(entry[2]) : cask(entry[2])
+  end
+end
