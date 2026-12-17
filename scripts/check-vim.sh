@@ -1,12 +1,18 @@
 #!/usr/bin/env bash
 set -euo pipefail
-command -v vim >/dev/null || { echo "Vim unavailable, skipping"; exit 0; }
+command -v vim >/dev/null || {
+  echo "Vim unavailable, skipping"; exit 0
+}
 cd -P "$(dirname "${BASH_SOURCE[0]}")/.."
+if grep -E '^[[:space:]]*Plug ' vim/vimrc | grep -Ev "'commit': '[a-f0-9]{40}'"; then
+  echo "Unpinned Vim dependency" >&2
+  exit 1
+fi
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/.vim" "$tmp/bin"
 # Never download plugins or start a language server during a test.
-printf '#!/bin/sh\nexit 1\n' > "$tmp/bin/curl"
+printf '#!/bin/sh\nexit 1\n' >"$tmp/bin/curl"
 chmod +x "$tmp/bin/curl"
 cp vim/vimrc "$tmp/.vimrc"
 if [[ -f "$HOME/.vim/autoload/plug.vim" ]]; then
@@ -15,7 +21,7 @@ if [[ -f "$HOME/.vim/autoload/plug.vim" ]]; then
 fi
 cd "$tmp"
 export HOME="$tmp" PATH="$tmp/bin:$PATH"
-cat > check.vim <<'VIM'
+cat >check.vim <<'VIM'
 call assert_equal(0, &compatible)
 call assert_equal(1, &swapfile)
 call assert_equal(1, &writebackup)

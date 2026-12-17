@@ -9,37 +9,37 @@ if filereadable(expand('~/.vim/autoload/plug.vim'))
 
   " --- LSP / Completion ---
   if executable('node')
-    Plug 'neoclide/coc.nvim', { 'branch': 'release' }
+    Plug 'neoclide/coc.nvim', { 'commit': '88eb637ede17062e730b60a855dca42654b65db1', 'branch': 'release' }
   endif
 
   " --- Language support ---
-  Plug 'fatih/vim-go', { 'for': 'go' }
-  Plug 'rust-lang/rust.vim', { 'for': 'rust' }
-  Plug 'derekwyatt/vim-scala', { 'for': 'scala' }
-  Plug 'ziglang/zig.vim', { 'for': 'zig' }
-  Plug 'tpope/vim-markdown', { 'for': 'markdown' }
-  Plug 'HerringtonDarkholme/yats.vim'
+  Plug 'fatih/vim-go', { 'commit': 'e3008d96bc9fe0d516cdc96d7471c793a7813a28', 'for': 'go' }
+  Plug 'rust-lang/rust.vim', { 'commit': '889b9a7515db477f4cb6808bef1769e53493c578', 'for': 'rust' }
+  Plug 'derekwyatt/vim-scala', { 'commit': '7657218f14837395a4e6759f15289bad6febd1b4', 'for': 'scala' }
+  Plug 'ziglang/zig.vim', { 'commit': '1a1112eec20e28c832a06ddb1d0060f6ce652372', 'for': 'zig' }
+  Plug 'tpope/vim-markdown', { 'commit': 'f2b82b7884a3d8bde0c5de7793b27e07030eb2bc', 'for': 'markdown' }
+  Plug 'HerringtonDarkholme/yats.vim', { 'commit': '2d9b95b91b9f72bb1769951841b32d2a879d3cd7' }
 
   " --- File navigation ---
-  Plug 'preservim/nerdtree'
-  Plug 'junegunn/fzf', { 'do': { -> fzf#install() } }
-  Plug 'junegunn/fzf.vim'
+  Plug 'preservim/nerdtree', { 'commit': '690d061b591525890f1471c6675bcb5bdc8cdff9' }
+  Plug 'junegunn/fzf', { 'commit': 'cc16a97a40a16efecbed5bd7fb322010c033e503', 'do': { -> fzf#install() } }
+  Plug 'junegunn/fzf.vim', { 'commit': '1dcdb21db618055134cd611f4f5918f6d00a5df0' }
 
   " --- Git ---
-  Plug 'tpope/vim-fugitive'
-  Plug 'airblade/vim-gitgutter'
+  Plug 'tpope/vim-fugitive', { 'commit': '3b753cf8c6a4dcde6edee8827d464ba9b8c4a6f0' }
+  Plug 'airblade/vim-gitgutter', { 'commit': '4a7ca061af2b199a9b97041270611439e8fa2b02' }
 
   " --- Editing ---
-  Plug 'tpope/vim-surround'
-  Plug 'tpope/vim-commentary'
-  Plug 'tpope/vim-repeat'
-  Plug 'mg979/vim-visual-multi'
-  Plug 'jiangmiao/auto-pairs'
+  Plug 'tpope/vim-surround', { 'commit': '3d188ed2113431cf8dac77be61b842acb64433d9' }
+  Plug 'tpope/vim-commentary', { 'commit': '64a654ef4a20db1727938338310209b6a63f60c9' }
+  Plug 'tpope/vim-repeat', { 'commit': '65846025c15494983dafe5e3b46c8f88ab2e9635' }
+  Plug 'mg979/vim-visual-multi', { 'commit': 'a6975e7c1ee157615bbc80fc25e4392f71c344d4' }
+  Plug 'jiangmiao/auto-pairs', { 'commit': '39f06b873a8449af8ff6a3eee716d3da14d63a76' }
 
   " --- UI ---
-  Plug 'itchyny/lightline.vim'
-  Plug 'ryanoasis/vim-devicons'
-  Plug 'catppuccin/vim', { 'as': 'catppuccin' }
+  Plug 'itchyny/lightline.vim', { 'commit': 'b1e91b41f5028d65fa3d31a425ff21591d5d957f' }
+  Plug 'ryanoasis/vim-devicons', { 'commit': '71f239af28b7214eebb60d4ea5bd040291fb7e33' }
+  Plug 'catppuccin/vim', { 'commit': 'fc2e9d853208621a94ec597c50bf559875bf6d99', 'as': 'catppuccin' }
 
   call plug#end()
 endif
