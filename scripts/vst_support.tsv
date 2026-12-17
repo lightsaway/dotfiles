@@ -1,0 +1,13 @@
+# Checked 2026-12-17. Bundle filename(s) | suggested route | evidence, tab separated.
+MODO BASS.vst|MODO BASS.vst3	Try MODO BASS 2 CS, separate plug-in	https://ikmultimedia.com/products/modobass2/
+Cradle The Prince.vst3	Native via Cradle Hub	https://support.cradle.app/hc/en-us/articles/9202460738580-Cradle-on-Apple-Silicon
+AGTC.vst|AGTC.vst3	Ample Guitar TC 3.6+ native, verify format	https://www.amplesound.net/en/pro-pd.asp?id=20
+LFOTool.vst	Native update from Xfer	https://www.xferrecords.com/forums/general/is-lfo-tool-apple-silicon-native
+Guitar Rig 6.vst	Check native VST3, migrate VST2 manually	https://support.native-instruments.com/support/solutions/articles/69000879296
+Glassy-v16.vst	Native Glassy VST3, verify presets	https://talks.sampleson.com/glassy-digital-electric-pianos.html
+TyrellN6.vst	Native 2025 beta or later	https://u-he.com/products/tyrelln6/tyrelln6.html
+Hammond B-3X.vst|Hammond B-3X.vst3	Universal reported from 1.3.4, verify installer	https://note.com/ikmultimedia_jp/n/n361782c60b01?hl=en
+Kontakt 7.vst3	Native VST3 via Native Access	https://support.native-instruments.com/support/solutions/articles/69000879733-kontakt-7-faq
+Gullfoss.vst3|Gullfoss Live.vst3|Gullfoss Master.vst3	Native since 1.11.0, verify installer	https://www.soundtheory.com/static/Gullfoss%20Changelog.pdf
+Tonal Balance Control 2.vst	Native VST3 only for Live VST users	https://support.izotope.com/hc/en-us/articles/47669673300621-iZotope-Compatibility-with-Apple-silicon
+Bin Scrambler.vst3|Frequency Shifter.vst3|Sinusoidal Shaped Filter.vst3|Spectral Gate.vst3|Frequency Magnet.vst3|Phase Lock.vst3|Morph.vst3	Spectral Suite Universal 2 reported by KVR	https://www.kvraudio.com/product/spectral-suite-by-andrew-reeman

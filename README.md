@@ -115,6 +115,38 @@ settings aside manually, then run `dot restore /path/to/snapshot.age --apply`.
 Only missing files are restored. An existing changed file blocks the operation.
 Omit the archive path to select the latest local snapshot.
 
+## Ableton VST audit on macOS
+
+From the checkout, run these offline checks with Python 3 and Apple's `lipo`
+(Xcode Command Line Tools). They read metadata without loading plug-in code,
+opening Live, installing updates or changing projects.
+
+```sh
+make vst-audit                        # Intel-only VST2/VST3 bundles
+make vst-audit DETAILS=1              # Include paths and source links
+make vst-projects                     # Count matching sets in ~/Projects
+make vst-projects PROJECTS="/Volumes/Studio/Live Sets" DETAILS=1
+```
+
+The default scan covers the system and user Library/Audio/Plug-Ins/VST and
+VST3 folders. Set `VST_ROOT` to replace them with a custom folder. For multiple
+folders pass repeated `--root` or `--projects` options to
+`python3 scripts/vst_audit.py`. Use `--database` to override Live 12's
+`Live-plugins-1.db` path. The project scan relies on Live's internal database
+schema. Refresh Live's plug-in scan after updating a bundle.
+
+The scan counts each byte-distinct set once, skips Backup and Samples folders,
+and matches VST2 IDs and VST3 UIDs to scanned paths. Counts include inactive
+devices. Unmatched IDs may indicate missing plug-ins or a stale database.
+A zero count only means no matching references were found in the scanned sets.
+Audio Units, AAX and Max devices are outside this check.
+
+Architecture comes from the installed binary. Migration suggestions in
+`scripts/vst_support.tsv` are dated research keyed by filename. Verify the
+vendor, format, license and operating system before upgrading. A native build
+may require manual preset migration. Export stems and test on copies of sets
+before disabling Rosetta or changing macOS.
+
 ## Machine-specific Homebrew packages
 
 Keep shared packages in `.brewfile`. For packages unique to this checkout, create

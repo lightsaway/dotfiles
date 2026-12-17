@@ -165,3 +165,11 @@ hooks: ## Install the repository's local Lefthook pre-commit checks
 
 check-startup: ## Check isolated Bash and Zsh startup times
 	@python3 scripts/check-startup.py
+
+.PHONY: vst-audit vst-projects
+vst_options = $${VST_ROOT:+--root "$$VST_ROOT"} $(if $(filter 1,$(DETAILS)),--details)
+vst-audit: ## List Intel-only Mac VSTs and native build options
+	@python3 scripts/vst_audit.py $(vst_options)
+
+vst-projects: ## Match VSTs to Live sets under PROJECTS (default ~/Projects)
+	@python3 scripts/vst_audit.py $(vst_options) --projects "$${PROJECTS:-$$HOME/Projects}"
