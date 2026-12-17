@@ -71,10 +71,10 @@ Graphviz stays accessible through `command dot`.
 | `dot benchmark` / `dot check` | Benchmark startup or run the local regression suite |
 | `dot outdated` / `dot update` | Check versions or run the Homebrew and Vim update target |
 | `dot backup` / `dot restore` | Encrypt private settings or preview the latest recovery |
-| `dot health` | Run checks, display the full report and save it. Use `--quiet` for unattended runs. |
-| `dot report` | Display the latest local report without running checks again. |
+| `dot health` | Run checks, show a summary and save the full report. Use `--full` to display all details. Use `--quiet` for unattended runs. |
+| `dot report` | Summarize the latest saved report. Add `--full` for details. |
 | `dot history` | List saved runs with local timestamps, newest first. |
-| `dot report 2` | Display the second newest report. Use any number from the history. |
+| `dot report 2` | Summarize the second newest report. Add `--full` for details. Use any number from the history. |
 | `dot report --diff` | Compare the latest two reports, ignoring generation timestamps. |
 | `dot schedule` | Preview a weekly health check on Mondays at 10 AM local time |
 
@@ -82,7 +82,7 @@ Reports include workstation checks, configuration drift, backup comparisons and
 available updates. An issue returns exit status 1. The latest report remains at
 `~/.local/state/dotfiles/health.log`. Each run saves a private copy in the
 sibling `reports/` directory and removes dated reports older than 30 days.
-Run `dot report | less` to page through long reports.
+Run `dot report --full | less` to page through long reports.
 
 When a check fails or its findings change, a local notification suggests
 running `dot report`. macOS uses `osascript`, and Linux uses `notify-send`

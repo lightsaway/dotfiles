@@ -17,10 +17,11 @@ setup() {
 }
 cli() { bash "$root/scripts/dot.sh" "$@"; }
 
-@test "health displays the entire saved report, history and diffs do not rerun checks" {
+@test "health summarizes the saved report, history and diffs do not rerun checks" {
   run cli health
   [ "$status" -eq 0 ]
-  [[ "$output" == *"Healthy"*"Workstation OK"*"Available updates checked"*"health.log"* ]]
+  [[ "$output" == *"Healthy"*"dot report --full"* ]]
+  run cli report --full
   [[ "$output" == *"$(cat "$state/health.log")"* ]]
   run cli health --quiet
   [ "$status" -eq 0 ]
@@ -32,7 +33,7 @@ cli() { bash "$root/scripts/dot.sh" "$@"; }
   unlink "$root/scripts/doctor.sh"
   run cli report --diff
   [[ "$output" == *"-Workstation OK"*"+Workstation changed"* ]]
-  run cli report 2
+  run cli report 2 --full
   [[ "$output" == *"Workstation OK"* ]]
   run cli history
   [ "${#lines[@]}" -eq 3 ]
@@ -75,4 +76,23 @@ cli() { bash "$root/scripts/dot.sh" "$@"; }
   run cli health unexpected
   [ "$status" -eq 2 ]
   [ ! -e "$state/health.log" ]
+}
+
+@test "summary counts tools, drift, backups and updates without listing them" {
+  echo 'printf "Portable links OK\ngit          /bin/git\nnode         /bin/node\n"' > "$root/scripts/doctor.sh"
+  echo 'print("brew entries outside .brewfile (2): secret-tool, other"); exit(1)' > "$root/scripts/drift.py"
+  echo 'print("Unchanged /private/file")' > "$root/scripts/private-backup.py"
+  printf '#!/bin/sh\necho outdated-app\necho outdated-tool\n' > "$HOME/bin/make"
+  run cli health
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"2 tools"*"2 formulae"*"1 file"*"2 packages"* ]]
+  [[ "$output" != *"/bin/"* && "$output" != *"secret-tool"* && "$output" != *"outdated-app"* ]]
+  summary=$output
+  run cli report
+  [ "$output" = "$summary" ]
+  run cli report --full
+  [[ "$output" == *"/bin/git"*"secret-tool"*"outdated-app"* ]]
+  run cli health --full
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"/bin/node"*"health.log"* ]]
 }

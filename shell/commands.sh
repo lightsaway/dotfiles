@@ -31,9 +31,9 @@ _dotfiles_complete() {
     elif [[ ${words[2]} == cache && $CURRENT == 4 ]]; then
       compadd -- --apply
     elif [[ ${words[2]} == report && $CURRENT == 3 ]]; then
-      compadd -- --diff
+      compadd -- --diff --full
     elif [[ ${words[2]} == health && $CURRENT == 3 ]]; then
-      compadd -- --quiet
+      compadd -- --quiet --full
     elif [[ ${words[2]} == restore ]]; then _files -g '*.age'; fi
   else
     if [[ $COMP_CWORD == 2 && ${COMP_WORDS[1]} == cache ]]; then
@@ -41,9 +41,9 @@ _dotfiles_complete() {
     elif [[ $COMP_CWORD == 3 && ${COMP_WORDS[1]} == cache ]]; then
       choices=(--apply)
     elif [[ $COMP_CWORD == 2 && ${COMP_WORDS[1]} == report ]]; then
-      choices=(--diff)
+      choices=(--diff --full)
     elif [[ $COMP_CWORD == 2 && ${COMP_WORDS[1]} == health ]]; then
-      choices=(--quiet)
+      choices=(--quiet --full)
     elif [[ $COMP_CWORD != 1 ]]; then return 0; fi
     COMPREPLY=($(compgen -W "${choices[*]}" -- "${COMP_WORDS[COMP_CWORD]}"))
   fi

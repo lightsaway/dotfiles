@@ -27,8 +27,8 @@ case "$command_name" in
   help | -h | --help)
     printf '%s\n' 'dot status | doctor | versions | drift | aliases | check' \
       'dot cache [target] [--apply] | benchmark | outdated | update' \
-      'dot backup | restore [file.age] [--apply] | health [--quiet] | schedule' \
-      'dot report [NUMBER|--diff] | history'
+      'dot backup | restore [file.age] [--apply] | health [--full|--quiet] | schedule' \
+      'dot report [NUMBER] [--full] | dot report --diff | history'
     ;;
   doctor | check | outdated) exec make "$command_name" ;;
   update)

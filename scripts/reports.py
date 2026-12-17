@@ -78,7 +78,77 @@ def collect():
     return summary + "\n\n" + "\n\n".join(sections) + "\n", issues
 
 
-def run(quiet):
+def count(n, noun, plural=None):
+    return f"{n} {noun if n == 1 else plural or noun + 's'}"
+
+
+def summarize(title, lines, failed):
+    details = []
+    if title == "Workstation":
+        tools = sum(bool(re.match(r"^[\w-]+\s+/", line)) for line in lines)
+        missing = sum(line.startswith("Optional tool missing:") for line in lines)
+        if tools or missing:
+            details.append(count(tools, "tool") + " found")
+        if missing:
+            details.append(f"{missing} optional missing")
+        if "Portable links OK" in lines:
+            details.append("links OK")
+        errors = [line for line in lines if line.startswith("ERROR:")]
+        if errors:
+            details.append(count(len(errors), "error"))
+    elif title == "Changes":
+        if "Portable link changes:" in lines:
+            details.append("links changed")
+        extras = []
+        for line in lines:
+            match = re.match(r"(brew|cask) entries outside .brewfile \((\d+)\)", line)
+            if match:
+                n = int(match[2])
+                extras.append(count(n, "formula", "formulae") if match[1] == "brew" else count(n, "cask"))
+            elif line.startswith("Homebrew unavailable"):
+                details.append("Homebrew skipped")
+        if extras:
+            details.append(", ".join(extras) + " outside .brewfile")
+        if not failed and not details:
+            return "No changes"
+    elif title == "Private backups":
+        for prefix, label in (("Unchanged ", "unchanged"), ("Keep modified ", "modified"),
+                              ("Missing ", "missing"), ("Not backed up ", "without backup")):
+            n = sum(line.startswith(prefix) for line in lines)
+            if n:
+                details.append(f"{count(n, 'file')} {label}")
+    elif title == "Available updates":
+        if failed:
+            return "Check failed"
+        packages = sum(bool(re.fullmatch(r"[\w][\w+@./-]*", line)) for line in lines)
+        if packages:
+            details.append(count(packages, "package"))
+        for line in lines:
+            go = re.fullmatch(r"Active Go: go(\S+)\. Stable release for \S+: go(\S+)", line)
+            if go:
+                details.append(f"Go {go[1]}" + (" current" if go[1] == go[2] else f" → {go[2]}"))
+            elif " " in line and "All tools are up to date" not in line:
+                if "see details" not in details:
+                    details.append("see details")
+        return " · ".join(details) or "No updates reported"
+    return " · ".join(details) or (lines[0][:80] if lines else "Check failed" if failed else "OK")
+
+
+def display(report, full, index=1):
+    parts = re.split(r"(?m)^=== (.+?) ===\n", report)
+    if full or len(parts) == 1:
+        print(report, end="")
+        return
+    header = parts[0].strip().splitlines()
+    print("  ·  ".join(reversed(header)))
+    for title, body in zip(parts[1::2], parts[2::2]):
+        label = {"Private backups": "Backups", "Available updates": "Updates"}.get(title, title)
+        print(f"{label:13} {summarize(title, body.strip().splitlines(), title in header[-1] if header else False)}")
+    number = f" {index}" if index > 1 else ""
+    print(f"Details       dot report{number} --full")
+
+
+def run(mode):
     history.mkdir(parents=True, mode=0o700, exist_ok=True)
     if history.is_symlink():
         raise SystemExit("Refusing a symlinked report directory")
@@ -106,8 +176,9 @@ def run(quiet):
                 notify()
         else:
             attention.unlink(missing_ok=True)
-    if not quiet:
-        print(report, end="")
+    if mode != "--quiet":
+        display(report, mode == "--full")
+    if mode == "--full":
         print(f"\n{body.splitlines()[0]}\nReport: {latest}")
     return int(bool(issues))
 
@@ -119,7 +190,7 @@ def comparable(path):
     return lines
 
 
-def view(command, args):
+def view(command, args, full):
     files = records()
     if has_legacy_report(files):
         files.insert(0, latest)
@@ -147,15 +218,19 @@ def view(command, args):
         index = int(args[0]) if args else 1
         if index > len(files):
             raise SystemExit("No such report. Run dot history.")
-        print(read(files[index - 1]), end="")
+        display(read(files[index - 1]), full, index)
 
 
 command, *args = sys.argv[1:]
-if command == "health" and args in ([], ["--quiet"]):
-    sys.exit(run(bool(args)))
+if command == "health" and args in ([], ["--quiet"], ["--full"]):
+    sys.exit(run(args[0] if args else ""))
+full = command == "report" and "--full" in args
+if full:
+    args.remove("--full")
 if (command == "history" and not args) or (command == "report" and
-        (not args or args == ["--diff"] or (len(args) == 1 and re.fullmatch("[1-9][0-9]{0,8}", args[0])))):
-    view(command, args)
+        (not args or (args == ["--diff"] and not full) or
+         (len(args) == 1 and re.fullmatch("[1-9][0-9]{0,8}", args[0])))):
+    view(command, args, full)
 else:
-    print("Usage: dot health [--quiet] | dot report [NUMBER|--diff] | dot history", file=sys.stderr)
+    print("Usage: dot health [--full|--quiet] | dot report [NUMBER] [--full] | dot report --diff | dot history", file=sys.stderr)
     sys.exit(2)
