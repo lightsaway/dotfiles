@@ -14,3 +14,6 @@ result
 
 # Machine-specific Homebrew packages
 /.brewfile.local
+
+# Local Ableton migration notes and project inventory
+/notes/ableton/
