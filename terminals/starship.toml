@@ -1,11 +1,15 @@
 # Starship Prompt Configuration
 # Docs: https://starship.rs/config/
 
+# Allow extra time for directory scans on large or cold filesystems (ms).
+scan_timeout = 100
+
 # Timeout for commands (ms)
 command_timeout = 1000
 
 # Newline between prompts
 add_newline = true
+palette = "mocha"
 
 # Prompt format
 format = """
@@ -50,8 +54,6 @@ home_symbol = "~"
 
 [directory.substitutions]
 "Documents" = "󰈙 "
-"Downloads" = " "
-"projects" = " "
 
 # =============================================================================
 # Git
@@ -182,3 +184,8 @@ disabled = true
 
 [line_break]
 disabled = false
+
+[palettes.mocha]
+mauve = "#cba6f7"
+lavender = "#b4befe"
+peach = "#fab387"

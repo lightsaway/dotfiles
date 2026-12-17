@@ -1,6 +1,6 @@
-.PHONY: help install bootstrap update brew-sync brew-cleanup brew-outdated vim-plugins link clean
+.PHONY: help install bootstrap update brew-sync brew-cleanup brew-outdated brew-diff vim-plugins link link-preview clean omz-update check nix-check nix-switch nix-switch-linux nix-update nix-gc
 
-DOTFILES := $(HOME)/.dotfiles
+DOTFILES := $(CURDIR)
 BREWFILE := $(DOTFILES)/.brewfile
 
 help: ## Show this help
@@ -11,10 +11,10 @@ help: ## Show this help
 # =============================================================================
 
 install: ## Run legacy installer (Homebrew path)
-	@bash $(DOTFILES)/legacy/install.sh
+	@bash legacy/install.sh
 
 bootstrap: ## Run Nix bootstrap (recommended for new machines)
-	@bash $(DOTFILES)/bootstrap.sh
+	@bash bootstrap.sh
 
 # =============================================================================
 # Homebrew
@@ -23,10 +23,10 @@ bootstrap: ## Run Nix bootstrap (recommended for new machines)
 brew-sync: ## Install/upgrade packages from .brewfile
 	brew update
 	brew upgrade
-	brew bundle --file=$(BREWFILE)
+	brew bundle --file="$(BREWFILE)"
 
 brew-cleanup: ## Remove formulae/casks not in .brewfile + garbage collect
-	brew bundle cleanup --file=$(BREWFILE) --force
+	brew bundle cleanup --file="$(BREWFILE)" --force
 	brew autoremove
 	brew cleanup --prune=all
 
@@ -34,21 +34,23 @@ brew-outdated: ## Show outdated packages
 	@brew outdated
 
 brew-diff: ## Show what's installed but not in .brewfile (dry run)
-	@brew bundle cleanup --file=$(BREWFILE)
+	@brew bundle cleanup --file="$(BREWFILE)"
 
 # =============================================================================
 # Nix
 # =============================================================================
 
-nix-switch: ## Rebuild and activate Nix configuration (macOS)
-	darwin-rebuild switch --flake $(DOTFILES)#atoshi-mac
+nix-switch: ## Activate the Nix profile for this OS, CPU and account
+	@bash bootstrap.sh --switch
 
-nix-switch-linux: ## Rebuild and activate Nix configuration (Linux)
-	home-manager switch --flake $(DOTFILES)#atoshi-linux
+nix-switch-linux: nix-switch ## Compatibility alias for nix-switch
 
-nix-update: ## Update all Nix flake inputs to latest
-	nix flake update --flake $(DOTFILES)
-	@echo "Run 'make nix-switch' to apply updates"
+nix-check: ## Evaluate all pinned profiles without activating
+	nix flake check --no-build --all-systems --no-update-lock-file
+
+nix-update: ## Update Nix flake inputs and evaluate profiles
+	nix flake update
+	$(MAKE) nix-check
 
 nix-gc: ## Garbage collect old Nix generations
 	nix-collect-garbage -d
@@ -57,24 +59,67 @@ nix-gc: ## Garbage collect old Nix generations
 # Maintenance
 # =============================================================================
 
-update: brew-sync brew-cleanup vim-plugins ## Update everything (brew + vim plugins)
-	@echo "All updated!"
+update: brew-sync vim-plugins ## Update Homebrew and Vim without pruning packages
 
-vim-plugins: ## Install/update vim plugins
-	vim -es -u $(HOME)/.vimrc +PlugClean! +PlugInstall +PlugUpdate +qa 2>/dev/null || true
-	@echo "Vim plugins synced"
+vim-plugins: ## Install/update Vim plugins
+	@bash scripts/vim-plugins.sh update
 
-link: ## Re-symlink all config files
-	@bash -c 'source $(DOTFILES)/legacy/install.sh 2>/dev/null' || true
+.PHONY: nvim-plugins
+nvim-plugins: ## Install Neovim plugins
+	@bash scripts/nvim-plugins.sh
+
+link-preview: ## List config changes without writing anything
+	@bash scripts/link.sh --check
+
+link: ## Install portable configs and back up conflicts
+	@bash scripts/link.sh
+
+.PHONY: bench-shell
+bench-shell: ## Benchmark installed Bash and Zsh startup with Hyperfine
+	@hyperfine --warmup 3 --runs 10 'bash -ic exit' 'zsh -ic exit'
+
+check: ## Run isolated portable install and shell checks
+	@LC_ALL=C bash scripts/check.sh
+	@LC_ALL=C bash scripts/check-aliases.sh
+	@LC_ALL=C bash scripts/check-cache.sh
+	@LC_ALL=C bash scripts/check-mac.sh
+	@LC_ALL=C bash scripts/check-vim.sh
+	@LC_ALL=C bash scripts/check-nvim.sh
+	@if command -v shellcheck >/dev/null; then shellcheck -s bash -S error .bashrc .bash_profile .profile git/branches.sh shell/*.sh shell/*/*.sh scripts/*.sh bootstrap.sh legacy/install.sh mac/*.sh mac/.settings.osx; fi
 
 omz-update: ## Update oh-my-zsh and plugins
-	git -C $(DOTFILES)/oh-my-zsh pull
-	git -C $(DOTFILES)/oh-my-zsh/custom/plugins/zsh-autosuggestions pull
-	git -C $(DOTFILES)/oh-my-zsh/custom/plugins/zsh-syntax-highlighting pull
+	git -C oh-my-zsh pull --ff-only
+	git -C oh-my-zsh/custom/plugins/zsh-autosuggestions pull --ff-only
+	git -C oh-my-zsh/custom/plugins/zsh-syntax-highlighting pull --ff-only
 	@echo "Oh-my-zsh updated"
 
-clean: ## Full cleanup (brew + nix gc + vim)
-	brew autoremove
-	brew cleanup --prune=all
-	-nix-collect-garbage -d 2>/dev/null
-	@echo "Cleaned up"
+clean: ## Clean Homebrew caches (use nix-gc separately for generations)
+	brew cleanup
+
+.PHONY: mac-status mac-performance mac-restore
+mac-status: ## Show power modes, disk space and animation settings
+	@bash mac/performance.sh status
+
+mac-performance: ## Save and reduce macOS animations
+	@bash mac/performance.sh apply
+
+mac-restore: ## Restore saved macOS animation preferences
+	@bash mac/performance.sh restore
+
+.PHONY: cache-status cache-clean
+cache-status: ## Measure development caches (may take several minutes)
+	@bash scripts/cache.sh status
+
+cache_action := preview
+ifeq ($(origin APPLY),command line)
+ifeq ($(APPLY),1)
+cache_action := apply
+endif
+endif
+
+cache-clean: ## Preview CACHE=uv-prune|uv|yarn|yarn-mac|go. Add APPLY=1 to execute
+	@bash scripts/cache.sh $(cache_action) "$$CACHE"
+
+.PHONY: check-go
+check-go: ## Verify the installed Neovim Go stack with a temporary module and debugger
+	@LC_ALL=C bash scripts/check-go.sh

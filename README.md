@@ -1,70 +1,103 @@
 # dotfiles
 
-Cross-platform development environment managed with **Nix** (primary) and **Homebrew** (macOS GUI apps). Supports **macOS** (Apple Silicon) and **Linux** (x86_64 / aarch64).
+Choose one installation method per account. All commands below run from the checkout.
+Keep it at a stable location. The installer uses `~/.dotfiles` directly or creates a
+symlink to the checkout. It stops if that name belongs to another checkout.
 
-## Quick Start
+## Portable installation
 
-### New Machine (Nix - recommended)
+For macOS, Linux, BSD and other Unix hosts with Bash, Git, symlinks and standard
+Unix utilities, start with the config-only path. It needs no administrator access.
+Use Bash or Zsh for the interactive shell. Windows is outside the supported scope.
 
-```bash
-# Clone the repo
-git clone https://github.com/atoshi/dotfiles.git ~/.dotfiles
+```sh
+git clone https://github.com/lightsaway/dotfiles.git ~/.dotfiles
 cd ~/.dotfiles
-
-# Run the bootstrap script (installs Nix, builds everything)
-./bootstrap.sh
+bash scripts/link.sh --check
+bash bootstrap.sh --portable
 ```
 
-This single command will:
-1. Install Nix via the [Determinate Systems installer](https://github.com/DeterminateSystems/nix-installer)
-2. Detect your OS (macOS or Linux)
-3. Build and activate the full configuration
+With Make, the last two commands are `make link-preview` and `make link`.
+This links shell, Git, Vim, Neovim, Ammonite and terminal configs. It leaves package
+installation to the host. Optional tools include Starship, fzf, Atuin, zoxide,
+direnv, bat, eza, delta and Git LFS. Install Git LFS before working with LFS repos.
+Run `make vim-plugins` and `make nvim-plugins` to install editor plugins. CoC needs Node.js.
+Linux clipboard integration uses wl-clipboard on Wayland or xclip on X11.
+On headless hosts tmux keeps its internal copy buffer.
 
-On **macOS**, it uses [nix-darwin](https://github.com/LnL7/nix-darwin) + [home-manager](https://github.com/nix-community/home-manager), which also manages Homebrew casks declaratively.
+Conflicting files and symlinks move into a unique private directory under
+`${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/`. The installer prints its path.
+To undo a link, remove that symlink and move its saved file back. The backup's
+`.config/` corresponds to `${XDG_CONFIG_HOME:-$HOME/.config}`. Repeating the install
+skips correct links. Keep machine-specific shell settings in `~/.extra` and Git
+identity overrides in `~/.gitconfig-local`. Check `git var GIT_AUTHOR_IDENT` before
+committing on a new account. Git global writes can follow the symlink into this repo.
 
-On **Linux**, it uses standalone home-manager.
+## Managed installations
 
-### Legacy Install (Homebrew only, macOS)
+| Method | Hosts | Command |
+| --- | --- | --- |
+| Nix + Home Manager | Apple Silicon with Homebrew, Linux x86-64 or ARM64 | `make bootstrap` |
+| Homebrew + portable links + Oh My Zsh | macOS | `make install` |
 
-If you prefer the traditional approach without Nix:
+Run as your regular user. Bootstrap installs Nix through the Determinate installer
+if missing. The macOS profile leaves daemon management to the installer. macOS
+activation needs sudo and can change system defaults. Check the packages in
+`nix/hosts/darwin.nix` first. Home Manager and portable links own overlapping
+paths. Back up and move existing links out of the way before switching methods.
+The Nix wrapper selects the architecture and passes the current username and
+home directory with `--impure`. Pure evaluations use the original example accounts.
 
-```bash
-git clone https://github.com/atoshi/dotfiles.git ~/.dotfiles
-cd ~/.dotfiles
-./legacy/install.sh
+## Maintenance
+
+- `make check` runs isolated shell and installer tests. Install Zsh to cover both shells.
+- `make nix-check` evaluates the three locked profiles without building or activating.
+- `make nix-update` refreshes the lock and evaluates profiles. Review and commit `flake.lock`.
+- `make nix-switch` applies the selected profile for the current account.
+- `make update` updates the Homebrew install and Vim plugins. Review `make brew-diff`
+  before explicitly pruning with `make brew-cleanup`. Nix generations are removed only by `make nix-gc`.
+- `make help` lists all commands.
+
+### Cache cleanup
+
+In a new Bash or Zsh session, use the `cache` function from any directory.
+
+```sh
+cache                  # Show cache sizes
+cache uv-prune         # Preview the command
+cache uv-prune --apply # Remove unreachable uv entries
+cache --help           # List targets
 ```
 
-This installs Homebrew packages from `.brewfile`, symlinks configs, and sets up oh-my-zsh.
+The equivalent Make commands run from the checkout.
+The report includes Coursier and JetBrains for inspection only. It can take several
+minutes to scan a large directory.
 
-### Updating
-
-```bash
-cd ~/.dotfiles
-make update         # Update brew packages + vim plugins + cleanup
-make nix-switch     # Rebuild Nix config (macOS)
+```sh
+make cache-status
+make cache-clean CACHE=uv-prune
+make cache-clean CACHE=uv-prune APPLY=1
 ```
 
-### Makefile Commands
+| CACHE | What APPLY=1 removes |
+| --- | --- |
+| `uv-prune` | Unreachable uv entries. Start here. |
+| `uv` | The full active uv cache. Avoid this if environments symlink into the cache. |
+| `yarn-mac` | Yarn Classic's older `~/Library/Caches/Yarn/v6` cache |
+| `yarn` | Yarn Classic's `$XDG_CACHE_HOME/yarn/v6`, normally `~/.cache/yarn/v6` |
+| `go` | Go build artifacts. Downloaded modules remain available. |
 
-```
-make help             Show all commands
-make install          Run legacy installer (Homebrew path)
-make bootstrap        Run Nix bootstrap (new machines)
-make update           Update everything (brew + vim plugins)
-make brew-sync        Install/upgrade from .brewfile
-make brew-cleanup     Remove packages not in .brewfile
-make brew-diff        Dry run — show what would be removed
-make brew-outdated    Show outdated packages
-make nix-switch       Rebuild Nix config (macOS)
-make nix-switch-linux Rebuild Nix config (Linux)
-make nix-update       Update Nix flake inputs
-make nix-gc           Garbage collect old Nix generations
-make vim-plugins      Sync vim plugins
-make omz-update       Update oh-my-zsh + plugins
-make clean            Full cleanup (brew + nix gc)
-```
+Close active builds before cleanup. Full clears may require downloads or rebuilds.
+Cache size is an upper bound on potential savings. The commands leave Docker
+images, volumes, running containers and project directories alone.
 
----
+### Tests
+
+`make check` tests the portable installer, shell startup, cache cleanup and a
+mock macOS preferences round trip. It also tests Vim and Neovim offline when installed. It runs ShellCheck at error severity if
+available. The cache suite always checks the Make interface with a stub and
+exercises installed uv, Yarn Classic and Go binaries in temporary directories.
+Use `make nix-check` separately for the locked Nix profiles.
 
 ## Repository Structure
 
@@ -72,7 +105,8 @@ make clean            Full cleanup (brew + nix gc)
 ~/.dotfiles/
 |
 |-- flake.nix                    # Nix flake entry point
-|-- bootstrap.sh                 # Cross-platform setup script (Nix)
+|-- bootstrap.sh                 # Nix or --portable
+|-- scripts/                     # Config linking and isolated tests
 |-- .brewfile                    # Homebrew packages (macOS)
 |
 |-- nix/
@@ -86,7 +120,12 @@ make clean            Full cleanup (brew + nix gc)
 |       |-- default.nix          # Custom Nix package overlays
 |
 |-- shell/
-|   |-- env.sh                   # Consolidated PATH & environment variables
+|   |-- env.sh                   # Shared environment
+|   |-- path.sh                  # PATH and package managers
+|   |-- tools.sh                 # Runtime paths and lazy SDKMAN/NVM
+|   |-- interactive.sh           # Shared aliases and functions
+|   |-- bash/                    # Completion and history
+|   |-- zsh/                     # Plugins, prompt and integrations
 |   |-- aliases/
 |   |   |-- common.sh            # Cross-platform aliases
 |   |   |-- darwin.sh            # macOS-only aliases
@@ -101,6 +140,7 @@ make clean            Full cleanup (brew + nix gc)
 |   |-- zellij/config.kdl        # Zellij multiplexer config
 |
 |-- git/config                   # Git configuration (aliases, colors, urls)
+|-- nvim/                        # Neovim Lua modules and lazy-lock.json
 |-- vim/vimrc                    # Vim configuration (vim-plug, plugins, theme)
 |-- vscode/settings.json         # VSCode settings
 |-- iterm2/                      # iTerm2 exported preferences
@@ -108,7 +148,9 @@ make clean            Full cleanup (brew + nix gc)
 |-- predef.sc                    # Ammonite (Scala) REPL prelude
 |-- cargo_packages               # Rust packages to install via cargo
 |
-|-- .zshrc                       # Zsh config (entrypoint, sources shell/env.sh)
+|-- .zprofile                    # Zsh login environment
+|-- .zshrc                       # Interactive Zsh
+|-- .bashrc                      # Interactive Bash
 |-- .bash_profile                # Bash config (entrypoint, sources .profile)
 |-- .profile                     # Shared profile (entrypoint, sources shell/env.sh)
 |
@@ -121,11 +163,9 @@ make clean            Full cleanup (brew + nix gc)
 |   |-- .vimrc                   # Old vim config (replaced by vim/vimrc)
 ```
 
-### Legacy vs New Files
-
-The root-level dotfiles (`.zshrc`, `.aliases`, `.functions`, etc.) are the **legacy** versions kept for backward compatibility with `install.sh`. The **new** versions live in `shell/`, `git/`, `vim/`, and `terminals/`. When using Nix, home-manager generates configs from `nix/home/common.nix` and sources the `shell/` files automatically.
-
----
+The root shell files serve the portable and Homebrew paths. Home Manager generates
+its own Zsh configuration and loads the shared environment and interactive commands. Only `legacy/install.sh`
+is active in the legacy directory.
 
 ## What's Included
 
@@ -136,7 +176,7 @@ Managed declaratively through Nix (`nix/home/common.nix`) or Homebrew (`.brewfil
 | Category | Tools |
 |---|---|
 | **Core utils** | coreutils, findutils, gnu-tar, gnu-sed, moreutils, grep |
-| **Search** | ripgrep, fzf, fd, tree, autojump (transitioning to zoxide) |
+| **Search** | ripgrep, fzf, fd, tree, zoxide |
 | **Git** | git, git-crypt, git-lfs, git-extras, tig, gh, lazygit, delta |
 | **Shell** | zsh + oh-my-zsh, bash, thefuck, direnv, atuin (history) |
 | **Modern CLI** | eza (ls), bat (cat), dust (du), duf (df), btop (top), tldr, curlie |
@@ -153,7 +193,7 @@ Both are included as macOS casks. Choose whichever you prefer:
 
 | Terminal | Config Location | Highlights |
 |---|---|---|
-| **Ghostty** | `terminals/ghostty/config` | GPU-accelerated, native macOS tabs, built-in splits, quick terminal on `` Cmd+` `` |
+| **Ghostty** | `terminals/ghostty/config` | GPU-accelerated, native macOS tabs, built-in splits, global quick-terminal shortcut disabled |
 | **iTerm2** | `iterm2/com.googlecode.iterm2.plist` | Mature, feature-rich, extensive customization |
 
 ### Terminal Multiplexers
@@ -224,7 +264,24 @@ The prompt shows contextual info only when relevant:
 
 #### Shell Configuration
 
-- `shell/env.sh` - Central entry point. Sets up XDG directories, PATH, and sources the right alias/function files based on `uname -s`.
+Login shells read `.bash_profile` or `.zprofile`. Both load `.profile`, which
+initializes the shared environment and reads `~/.extra` once. Keep that file
+quiet and safe for non-interactive login commands. Interactive shells also
+read `.bashrc` or `.zshrc`, including when started without a login profile.
+Zsh initializes completion through Oh My Zsh or native compinit before
+loading personal aliases. Homebrew Bash 4.2+ supports bash-completion v2.
+
+Node is available immediately when NVM has an active version or a fully
+pinned default. The first `nvm` command loads the manager. Dynamic defaults
+such as `lts/*` use normal NVM initialization when no version is active.
+Avoid sourcing NVM again from `~/.extra`.
+
+SDKMAN candidate paths are available immediately. The first interactive
+`sdk` command loads the manager, including its completion and auto-env hooks.
+After editing startup files, open a new terminal or run `exec "$SHELL" -l`.
+Use `make bench-shell` with Hyperfine to time installed interactive shells.
+
+- `shell/interactive.sh` loads shared and OS-specific commands once.
 - `shell/aliases/common.sh` - Navigation (`..`, `...`), modern ls via eza, colored grep, git/kubectl shortcuts, audio processing.
 - `shell/aliases/darwin.sh` - macOS-specific: `flush` (DNS), `show`/`hide` (Finder), `afk` (lock screen), `emptytrash`, Chrome/Sublime/VSCode launchers.
 - `shell/aliases/linux.sh` - Linux equivalents: `open` (xdg-open), `pbcopy`/`pbpaste` (xclip), `flush` (systemd-resolve), `afk` (loginctl).
@@ -237,20 +294,87 @@ The prompt shows contextual info only when relevant:
 
 ### Git
 
-Configured declaratively in `nix/home/common.nix` under `programs.git`. Key features:
+Both installation methods load `git/config`.
 
 - **Delta** as the pager (side-by-side diffs with syntax highlighting)
-- **20+ aliases** - `git l` (log graph), `git s` (short status), `git d` (diff with stat), `git go <branch>` (checkout or create), `git ca` (add all + commit), `git dm` (delete merged branches), `git pushall` (push to all remotes)
+- **Aliases** include `git l` (log graph), `git s` (short status), `git d` (tracked changes since HEAD), `git go <branch>` (checkout or create), `git ca` (add all + commit), `git dm` (preview merged branches), `git pushall` (push to all remotes)
+- Branches created from local branches start without an upstream. The first plain `git push` sets one. Existing upstreams stay unchanged.
+- Branches sort by most recent commit and tags by descending version. Status shows the stash count. Submodule diffs show commits.
 - **URL shorthands** - `gh:user/repo` expands to `git@github.com:user/repo`
 - **Auto-correct** enabled for typos
 - **LFS** enabled
-- **Conditional config** - separate `.gitconfig-originlines` for work repos matching `~/**/originlines/**`
+- **Local overrides** in `~/.gitconfig-local` include machine-specific tools such as SourceTree.
+
+### Neovim
+
+Vim remains the default. Start Neovim with `nvim .` or `nvim path/to/file`.
+Use Neovim 0.11.3 or later for the plugin setup. After linking the configs,
+run `make nvim-plugins` to install lazy.nvim and the versions in
+`nvim/lazy-lock.json`. Opening a file on a new machine works without this step.
+Review lockfile changes after updating plugins through `:Lazy`.
+
+- `nvim/lua/dotfiles/editor.lua` sets recovery, indentation, navigation and
+  Tree-sitter highlighting for installed parsers.
+- `plugins.lua` configures Catppuccin Mocha, Snacks, which-key, Gitsigns,
+  Fugitive, Conform and nvim-lspconfig.
+- `lsp.lua` enables installed servers found on PATH. These include gopls,
+  rust-analyzer, clangd, Pyright, typescript-language-server, Metals, lua-language-server,
+  ZLS and nil. Install servers per host or project. Check attached clients with
+  `:checkhealth vim.lsp` and formatters with `:ConformInfo`.
+
+Press `,` and pause to see shortcuts. Use `,f` for files, `,r` for project
+search, `,n` for the explorer, `,gg` for Git, and `,F` to format on demand.
+With a language server attached, `gd` jumps to a definition, `K` shows
+documentation, `,rn` renames and `Ctrl+Space` requests completion.
+Use `Ctrl+n` and `Ctrl+p` to select a completion, then `Ctrl+y` to accept.
+
+#### Go development in Neovim
+
+Open a Go file inside a module. Go shortcuts use the comma leader and are
+local to Go buffers. Tests use the native Go runner with caching disabled.
+Formatting runs on demand and applies goimports followed by gofumpt when
+available, with gofmt as a fallback.
+
+| Shortcut | Action |
+| --- | --- |
+| `,F` | Organize imports and format |
+| `,tn` / `,tf` | Run the nearest test or the file's tests |
+| `,ts` / `,to` | Toggle the test summary or inspect output |
+| `,db` / `,dt` | Toggle a breakpoint or debug the nearest test |
+| `,dc` / `,dx` | Start or continue debugging, or stop |
+| `F10` / `F11` | Step over or into |
+| `,gl` | Run golangci-lint from the nearest go.mod |
+| `,gv` | Run govulncheck from the nearest go.mod |
+
+Both module checks open a terminal split. Use `:close` to dismiss it.
+The vulnerability check normally needs access to the public Go vulnerability
+database. Neither check runs on save.
+
+For a new host, put Go, gopls, goimports, gofumpt, dlv, golangci-lint and
+govulncheck on PATH. The Nix profile provides the tools. On a Homebrew setup,
+install goimports with `go install golang.org/x/tools/cmd/goimports@latest`
+if needed. Run `make nvim-plugins` with a C compiler available to build the
+pinned Go Tree-sitter parser. Use `:Lazy build tree-sitter-go` to rebuild it.
+Restart the shell if the Go bin directory was just created.
+
+For a manual Go installation, link both `go` and `gofmt` into
+`~/.local/bin`. Bash and Zsh prefer these binaries over Homebrew.
+Check the active installation with `go version` and `go env GOROOT`.
+Homebrew upgrades leave the manual installation unchanged.
+
+Run `make check-go` to test the linked Neovim profile on a temporary Go module.
+This opt-in check launches Delve, exercises a breakpoint and runs the linter.
+It checks for the vulnerability scanner without contacting its database.
 
 ### Vim
 
 Configured with [vim-plug](https://github.com/junegunn/vim-plug). Theme: **Catppuccin Mocha**. Leader key: `,`.
 
-Plugins are auto-installed on first launch. Run `:PlugInstall` if you add new ones.
+The base config works without plugins. Run `make vim-plugins` to install vim-plug
+and update plugins. The Homebrew installer installs missing plugins. CoC manages
+its own extensions. Vim stores swap and temporary write backups under
+`~/.vim/` and keeps undo history in `~/.vim/undodir/`. Go formatting prefers
+`goimports` and falls back to `gofmt`.
 
 **Plugins:**
 
@@ -269,7 +393,7 @@ Plugins are auto-installed on first launch. Run `:PlugInstall` if you add new on
 | **vim-go** | Go development (goimports, highlights) |
 | **rust.vim** | Rust development (auto rustfmt on save) |
 | **vim-scala** | Scala syntax |
-| **typescript-vim** | TypeScript/TSX syntax and highlighting |
+| **yats.vim** | TypeScript/TSX syntax and highlighting |
 | **zig.vim** | Zig syntax |
 
 **Keybindings (Leader = `,`):**
@@ -281,7 +405,7 @@ Plugins are auto-installed on first launch. Run `:PlugInstall` if you add new on
 | `,b` | Switch buffer |
 | `,/` | Search current buffer lines |
 | `,h` | File history |
-| `K` | Grep word under cursor |
+| `,K` | Grep word under cursor |
 | `,n` | Toggle NERDTree |
 | `,j` | Reveal current file in NERDTree |
 | `,w` | Save file |
@@ -328,7 +452,7 @@ Plugins are auto-installed on first launch. Run `:PlugInstall` if you add new on
 **Features:**
 - Relative line numbers, persistent undo, system clipboard integration
 - ripgrep as grep backend, smart case search
-- Auto-strip trailing whitespace on save
+- Trim trailing whitespace in source files while preserving Markdown line breaks
 - 4-space indent default, 2-space for JS/TS/JSON/YAML/HTML/CSS/Nix
 - Auto-close NERDTree when it's the last window
 - Cursor shape changes per mode (block/line/underline)
@@ -358,7 +482,7 @@ flake.nix
 
 - **Nix** manages all cross-platform CLI tools. These work identically on macOS and Linux.
 - **Homebrew** (via nix-darwin) manages macOS GUI apps (casks), JVM tooling (sbt/scala/maven), version managers (pyenv/jenv/nvm/tfenv), and a few macOS-specific formulae.
-- Both are declared in code. Running `darwin-rebuild switch` updates everything: Nix packages, Homebrew formulae, casks, macOS system defaults, and dotfile symlinks.
+- Activation installs declared Homebrew dependencies. Automatic upgrades and pruning are disabled.
 
 ### Adding a New Package
 
@@ -437,11 +561,7 @@ homebrew.casks = [
 ```bash
 cd ~/.dotfiles
 
-# macOS
-darwin-rebuild switch --flake .#atoshi-mac
-
-# Linux
-home-manager switch --flake .#atoshi-linux
+make nix-switch
 ```
 
 If the build fails, Nix tells you exactly what's wrong — usually a typo in the package name. Nothing changes on your system until the build fully succeeds.
@@ -466,16 +586,16 @@ nix shell nixpkgs#k6 nixpkgs#hey nixpkgs#wrk
 nix run nixpkgs#cowsay -- "hello"
 
 # See what would change before applying
-darwin-rebuild build --flake .#atoshi-mac  # builds but doesn't activate
+make nix-check
 
 # Rollback if something breaks
-darwin-rebuild switch --rollback           # macOS
+sudo darwin-rebuild switch --rollback           # macOS
 home-manager generations                   # list previous states (Linux)
 
 # Update all Nix packages to latest versions
 cd ~/.dotfiles
 nix flake update                           # updates flake.lock
-darwin-rebuild switch --flake .#atoshi-mac # rebuild with new versions
+make nix-switch
 
 # Garbage collect old generations (free disk space)
 nix-collect-garbage -d
@@ -512,7 +632,7 @@ darwin-rebuild --list-generations   # macOS
 home-manager generations            # Linux
 
 # Switch back to a previous generation
-darwin-rebuild switch --rollback
+sudo darwin-rebuild switch --rollback
 ```
 
 ---
@@ -526,7 +646,19 @@ Managed declaratively in `nix/hosts/darwin.nix` under `system.defaults`:
 - Trackpad: tap to click, three-finger drag
 - Global: no auto-capitalize, no auto-correct
 
-Additional macOS settings and keyboard shortcuts are exported in `mac/`.
+### Performance
+
+`make mac-status` displays disk space, power modes and animation preferences.
+`make mac-performance` saves the original values once and reduces Dock, Finder and
+window animations. `make mac-restore` restores those values, including absent keys.
+Sign out and back in to refresh running apps. Some macOS releases ignore individual
+animation settings. These settings change perceived latency only.
+
+On [supported Macs](https://support.apple.com/en-us/101613), select High Power
+for the power adapter in System Settings under Battery or Energy. Leave battery
+on Automatic. High Power can increase fan noise under sustained workloads.
+Restore Automatic on the adapter to undo it. The scripts never change power modes,
+sleep, hibernation, disk verification or security controls.
 
 ---
 
@@ -535,14 +667,9 @@ Additional macOS settings and keyboard shortcuts are exported in `mac/`.
 ### Fork and Personalize
 
 1. Fork this repo
-2. Update `flake.nix` with your username in the configuration names
-3. Update `nix/home/common.nix`:
-   - `programs.git.userName` and `programs.git.userEmail`
-   - Add/remove packages from `home.packages`
-4. Update `nix/hosts/darwin.nix`:
-   - Homebrew casks for your preferred apps
-   - `system.defaults` for your macOS preferences
-5. Update `bootstrap.sh` with your repo URL
+2. Set your Git identity with `git config --file ~/.gitconfig-local user.name "Your Name"` and `git config --file ~/.gitconfig-local user.email "you@example.com"`.
+3. Customize the package list in `nix/home/common.nix` or `.brewfile`.
+4. Customize macOS apps and defaults in `nix/hosts/darwin.nix`.
 
 ### Adding OS-Specific Aliases
 
@@ -551,7 +678,7 @@ Add to the appropriate file in `shell/aliases/`:
 - macOS only: `shell/aliases/darwin.sh`
 - Linux only: `shell/aliases/linux.sh`
 
-The OS detection in `shell/env.sh` automatically sources the right files.
+The OS detection in `shell/interactive.sh` automatically sources the right files.
 
 ### Switching Default Terminal/Multiplexer
 
@@ -573,6 +700,20 @@ zellij attach           # Reattach to existing session
 
 ## Useful Aliases & Commands
 
+The shell aliases and functions are loaded in interactive Bash and Zsh sessions.
+Use `alias` to list shortcuts and `type name` to see how the shell resolves one.
+Use `command du`, `command ps` or `command cat` when you need the original command.
+
+| Helper | Purpose |
+|---|---|
+| `incognito` | Start a temporary shell without user startup hooks or persistent shell history. Use `exit` to return. Terminal logs and external programs can still record activity. |
+| `publicip` | Query the public IP via OpenDNS using dig. Linux retains its system ip command. |
+| `cpwd` | Copy the current directory on macOS, Wayland or X11 |
+| `fs` | Show file sizes including hidden entries |
+| `json` | Pretty-print JSON from a string, file or stdin with Python 3 |
+| `gdiff a b` | Show Git word differences between two files |
+| `kfk_send` / `kfk_read` | Kafka console tools, if installed. Pass a topic and optional bootstrap server. |
+
 ### Navigation
 | Alias | Command |
 |---|---|
@@ -586,10 +727,17 @@ zellij attach           # Reattach to existing session
 | `g` | `git` |
 | `git l` | Pretty log graph (last 20 commits) |
 | `git s` | Short status |
-| `git d` | Diff with stat |
+| `git d` | Show staged and unstaged changes together against HEAD, with a diff stat |
+| `git contributors` | List contributors to HEAD, including when run from a script |
+| `git retag TAG` | Preview replacement of a lightweight tag. Adding `--apply` deletes the matching tag on origin and moves the local tag to HEAD. Publishing the replacement requires a separate push. |
 | `git go <branch>` | Checkout or create branch |
 | `git ca` | Add all + commit |
-| `git dm` | Delete merged branches |
+| `git dm` / `git cleanup` | Preview branches merged into HEAD / the default branch. Add `--apply` to delete eligible branches with `git branch -d`. |
+| `git cm` | Switch to the default branch using origin/HEAD, main or master |
+| `git pick` / `git uncommit` | Cherry-pick / undo the last commit while keeping changes staged. Avoids git-extras conflicts with `git cp` and `git undo`. |
+| `git mpr 42 [branch]` | Fetch a pull request and merge it into the current or an existing local branch with a merge commit |
+| `git p` | Pull with recursive submodule handling |
+| `git fc "two words"` / `git fm "two words"` | Search changes / commit messages |
 
 ### Kubernetes
 | Alias | Command |
@@ -615,8 +763,9 @@ zellij attach           # Reattach to existing session
 |---|---|
 | `flush` | Flush DNS cache |
 | `show` / `hide` | Show/hide hidden files in Finder |
-| `afk` | Lock screen |
-| `emptytrash` | Empty Trash + system logs |
+| `afk` | Send the macOS lock shortcut via System Events. Requires Accessibility permission. |
+| `update` | Run `make update` in the dotfiles checkout |
+| `emptytrash` | Empty Finder Trash |
 | `chromekill` | Kill Chrome renderer processes |
 | `stfu` / `pumpitup` | Mute / max volume |
 

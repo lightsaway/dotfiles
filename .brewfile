@@ -34,6 +34,12 @@ brew "zsh-syntax-highlighting"
 brew "thefuck"
 brew "atuin"
 brew "direnv"
+brew "neovim" unless File.executable?(File.expand_path("~/.local/bin/nvim"))
+brew "gopls" unless File.executable?(File.expand_path("~/golang/bin/gopls"))
+brew "delve" unless File.executable?(File.expand_path("~/golang/bin/dlv"))
+brew "golangci-lint" unless File.executable?(File.expand_path("~/golang/bin/golangci-lint"))
+brew "gofumpt" unless File.executable?(File.expand_path("~/golang/bin/gofumpt"))
+brew "govulncheck" unless File.executable?(File.expand_path("~/golang/bin/govulncheck"))
 brew "tmux"
 brew "starship"
 
@@ -57,7 +63,7 @@ brew "fzf"
 brew "eza"
 brew "bat"
 brew "fd"
-brew "autojump"
+brew "zoxide"
 brew "tree"
 brew "dust"
 brew "duf"
@@ -78,6 +84,9 @@ brew "git-crypt"
 brew "git-lfs"
 brew "git-extras"
 brew "lazygit"
+brew "lazydocker"
+brew "shellcheck"
+brew "hyperfine" unless File.executable?(File.expand_path("~/.cargo/bin/hyperfine"))
 brew "gh"
 
 # =============================================================================
@@ -85,6 +94,8 @@ brew "gh"
 # =============================================================================
 brew "jenv"
 brew "nvm"
+brew "node"
+brew "uv"
 brew "go"
 brew "sbt"
 brew "maven"

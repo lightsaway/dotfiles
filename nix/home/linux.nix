@@ -1,15 +1,5 @@
-{ config, pkgs, lib, ... }:
-
+{ pkgs, ... }:
 {
-  # Linux-specific packages
-  home.packages = with pkgs; [
-    xclip
-    xdg-utils
-  ];
-
-  # Linux-specific shell config
-  programs.zsh.initExtra = lib.mkAfter ''
-    # Linux-specific PATH additions
-    [[ -d "/snap/bin" ]] && export PATH="/snap/bin:$PATH"
-  '';
+  home.packages = with pkgs; [ xclip wl-clipboard xdg-utils ];
+  home.sessionPath = [ "/snap/bin" ];
 }

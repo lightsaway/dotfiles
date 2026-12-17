@@ -17,59 +17,50 @@
 
   outputs = { self, nixpkgs, home-manager, nix-darwin, ... }:
     let
-      # Helper to make system-specific packages
-      forAllSystems = nixpkgs.lib.genAttrs [ "aarch64-darwin" "x86_64-linux" "aarch64-linux" ];
-    in
-    {
-      # macOS configuration (nix-darwin + home-manager)
-      darwinConfigurations."atoshi-mac" = nix-darwin.lib.darwinSystem {
-        system = "aarch64-darwin";
+      # Pure evaluations use the original profiles. Bootstrap passes the
+      # invoking account explicitly, including across sudo on macOS.
+      envOr = key: fallback:
+        let value = builtins.getEnv key;
+        in if value == "" then fallback else value;
+      user = envOr "DOTFILES_USER" "atoshi";
+      linux = system: home-manager.lib.homeManagerConfiguration {
+        pkgs = nixpkgs.legacyPackages.${system};
+        modules = [
+          ./nix/home/common.nix
+          ./nix/home/linux.nix
+          {
+            home.username = user;
+            home.homeDirectory = envOr "DOTFILES_HOME" "/home/${user}";
+          }
+        ];
+      };
+    in {
+      darwinConfigurations.atoshi-mac = nix-darwin.lib.darwinSystem {
         modules = [
           ./nix/hosts/darwin.nix
           home-manager.darwinModules.home-manager
           {
+            nixpkgs.hostPlatform = "aarch64-darwin";
+            system.primaryUser = user;
+            users.users.${user}.home = envOr "DOTFILES_HOME" "/Users/${user}";
             home-manager.useGlobalPkgs = true;
             home-manager.useUserPackages = true;
-            home-manager.users.atoshi = { ... }: {
-              imports = [
-                ./nix/home/common.nix
-                ./nix/home/darwin.nix
-              ];
-            };
+            home-manager.users.${user}.imports = [
+              ./nix/home/common.nix
+              ./nix/home/darwin.nix
+            ];
           }
         ];
       };
+      homeConfigurations.atoshi-linux = linux "x86_64-linux";
+      homeConfigurations.atoshi-linux-arm = linux "aarch64-linux";
 
-      # Linux configuration (standalone home-manager)
-      homeConfigurations."atoshi-linux" = home-manager.lib.homeManagerConfiguration {
-        pkgs = nixpkgs.legacyPackages.x86_64-linux;
-        modules = [
-          ./nix/home/common.nix
-          ./nix/home/linux.nix
-          {
-            home.username = "atoshi";
-            home.homeDirectory = "/home/atoshi";
-          }
-        ];
-      };
+      packages.aarch64-darwin.darwin-rebuild = nix-darwin.packages.aarch64-darwin.darwin-rebuild;
+      packages.x86_64-linux.home-manager = home-manager.packages.x86_64-linux.home-manager;
+      packages.aarch64-linux.home-manager = home-manager.packages.aarch64-linux.home-manager;
 
-      # aarch64-linux (e.g., Raspberry Pi, ARM servers)
-      homeConfigurations."atoshi-linux-arm" = home-manager.lib.homeManagerConfiguration {
-        pkgs = nixpkgs.legacyPackages.aarch64-linux;
-        modules = [
-          ./nix/home/common.nix
-          ./nix/home/linux.nix
-          {
-            home.username = "atoshi";
-            home.homeDirectory = "/home/atoshi";
-          }
-        ];
-      };
-
-      # Flake checks
-      checks = forAllSystems (system: {
-        # Basic check that the flake evaluates
-        default = nixpkgs.legacyPackages.${system}.hello;
-      });
+      checks.aarch64-darwin.default = self.darwinConfigurations.atoshi-mac.system;
+      checks.x86_64-linux.default = self.homeConfigurations.atoshi-linux.activationPackage;
+      checks.aarch64-linux.default = self.homeConfigurations.atoshi-linux-arm.activationPackage;
     };
 }

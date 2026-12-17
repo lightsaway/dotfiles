@@ -1,67 +1,64 @@
-" =============================================================================
-" vim-plug auto-install
-" =============================================================================
-if empty(glob('~/.vim/autoload/plug.vim'))
-  silent !curl -fLo ~/.vim/autoload/plug.vim --create-dirs
-    \ https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim
-  autocmd VimEnter * PlugInstall --sync | source $MYVIMRC
-endif
+" Set this before any continuation lines, including in headless Ex mode.
+set nocompatible
+let mapleader = ","
 
-" =============================================================================
 " Plugins
 " =============================================================================
-call plug#begin('~/.vim/plugged')
+if filereadable(expand('~/.vim/autoload/plug.vim'))
+  call plug#begin('~/.vim/plugged')
 
-" --- LSP / Completion ---
-Plug 'neoclide/coc.nvim', { 'branch': 'release' }
+  " --- LSP / Completion ---
+  if executable('node')
+    Plug 'neoclide/coc.nvim', { 'branch': 'release' }
+  endif
 
-" --- Language support ---
-Plug 'fatih/vim-go', { 'for': 'go' }
-Plug 'rust-lang/rust.vim', { 'for': 'rust' }
-Plug 'derekwyatt/vim-scala', { 'for': 'scala' }
-Plug 'ziglang/zig.vim', { 'for': 'zig' }
-Plug 'tpope/vim-markdown', { 'for': 'markdown' }
-Plug 'leafgarland/typescript-vim'
-Plug 'peitalin/vim-jsx-typescript'
-Plug 'HerringtonDarkholme/yats.vim'
+  " --- Language support ---
+  Plug 'fatih/vim-go', { 'for': 'go' }
+  Plug 'rust-lang/rust.vim', { 'for': 'rust' }
+  Plug 'derekwyatt/vim-scala', { 'for': 'scala' }
+  Plug 'ziglang/zig.vim', { 'for': 'zig' }
+  Plug 'tpope/vim-markdown', { 'for': 'markdown' }
+  Plug 'HerringtonDarkholme/yats.vim'
 
-" --- File navigation ---
-Plug 'preservim/nerdtree'
-Plug 'junegunn/fzf', { 'do': { -> fzf#install() } }
-Plug 'junegunn/fzf.vim'
+  " --- File navigation ---
+  Plug 'preservim/nerdtree'
+  Plug 'junegunn/fzf', { 'do': { -> fzf#install() } }
+  Plug 'junegunn/fzf.vim'
 
-" --- Git ---
-Plug 'tpope/vim-fugitive'
-Plug 'airblade/vim-gitgutter'
+  " --- Git ---
+  Plug 'tpope/vim-fugitive'
+  Plug 'airblade/vim-gitgutter'
 
-" --- Editing ---
-Plug 'tpope/vim-surround'
-Plug 'tpope/vim-commentary'
-Plug 'tpope/vim-repeat'
-Plug 'mg979/vim-visual-multi'
-Plug 'jiangmiao/auto-pairs'
+  " --- Editing ---
+  Plug 'tpope/vim-surround'
+  Plug 'tpope/vim-commentary'
+  Plug 'tpope/vim-repeat'
+  Plug 'mg979/vim-visual-multi'
+  Plug 'jiangmiao/auto-pairs'
 
-" --- UI ---
-Plug 'itchyny/lightline.vim'
-Plug 'ryanoasis/vim-devicons'
-Plug 'catppuccin/vim', { 'as': 'catppuccin' }
+  " --- UI ---
+  Plug 'itchyny/lightline.vim'
+  Plug 'ryanoasis/vim-devicons'
+  Plug 'catppuccin/vim', { 'as': 'catppuccin' }
 
-call plug#end()
+  call plug#end()
+endif
 
 " =============================================================================
 " General Settings
 " =============================================================================
-set nocompatible
 filetype plugin indent on
 syntax on
 
-let mapleader = ","
-
 set encoding=utf-8
 set fileencoding=utf-8
-set noswapfile
-set nobackup
-set nowritebackup
+" Keep recovery data out of projects. Remove temporary backups after writes.
+for s:dir in ['swap', 'backup', 'undodir']
+  call mkdir(expand('~/.vim/' . s:dir), 'p', 0700)
+endfor
+set directory=~/.vim/swap//
+set backupdir=~/.vim/backup//
+set swapfile writebackup nobackup
 set hidden                      " Allow switching buffers without saving
 set updatetime=250              " Faster updates (gitgutter, etc.)
 set timeoutlen=500              " Key sequence timeout
@@ -75,12 +72,16 @@ set showmatch                   " Highlight matching brackets
 set scrolloff=8                 " Keep 8 lines above/below cursor
 set sidescrolloff=8
 set laststatus=2                " Always show status line
-set noshowmode                  " Lightline shows the mode
+if !empty(globpath(&rtp, 'plugin/lightline.vim'))
+  set noshowmode
+endif
 set termguicolors               " True color support
 set background=dark
 
 " Theme
-silent! colorscheme catppuccin_mocha
+if !empty(globpath(&rtp, 'colors/catppuccin_mocha.vim'))
+  colorscheme catppuccin_mocha
+endif
 
 " --- Search ---
 set incsearch                   " Search as you type
@@ -97,8 +98,11 @@ set smartindent
 set autoindent
 
 " 2-space indent for certain file types
-autocmd FileType javascript,typescript,json,yaml,html,css,scss,nix,lua,vim
-  \ setlocal tabstop=2 shiftwidth=2 softtabstop=2
+augroup DotfilesVim
+  autocmd!
+  autocmd FileType javascript,javascriptreact,typescript,typescriptreact,json,yaml,html,css,scss,nix,lua,vim
+    \ setlocal tabstop=2 shiftwidth=2 softtabstop=2
+augroup END
 
 " --- Splits ---
 set splitbelow                  " Open horizontal splits below
@@ -117,13 +121,14 @@ set ttyfast
 set backspace=indent,eol,start
 
 " --- Clipboard ---
-set clipboard=unnamed           " Use system clipboard
+if has('clipboard')
+  set clipboard=unnamed
+endif
 
 " --- Persistent undo ---
 if has('persistent_undo')
   set undodir=~/.vim/undodir
   set undofile
-  silent !mkdir -p ~/.vim/undodir
 endif
 
 " =============================================================================
@@ -184,16 +189,18 @@ if executable('rg')
   set grepformat=%f:%l:%c:%m
 endif
 
-nnoremap <leader>f :Files<CR>
-nnoremap <leader>b :Buffers<CR>
-nnoremap <leader>r :Rg<CR>
-nnoremap <leader>/ :BLines<CR>
-nnoremap <leader>h :History<CR>
-nnoremap <leader>gc :Commits<CR>
-nnoremap <leader>gs :GFiles?<CR>
+if !empty(globpath(&rtp, 'plugin/fzf.vim'))
+  nnoremap <leader>f :Files<CR>
+  nnoremap <leader>b :Buffers<CR>
+  nnoremap <leader>r :Rg<CR>
+  nnoremap <leader>/ :BLines<CR>
+  nnoremap <leader>h :History<CR>
+  nnoremap <leader>gc :Commits<CR>
+  nnoremap <leader>gs :GFiles?<CR>
 
-" Grep word under cursor (K is remapped to CoC hover when LSP is active)
-nnoremap <leader>K :Rg <C-R><C-W><CR>
+  " Grep word under cursor (K is remapped to CoC hover when LSP is active)
+  nnoremap <leader>K :Rg <C-R><C-W><CR>
+endif
 
 " FZF layout
 let g:fzf_layout = { 'down': '40%' }
@@ -201,20 +208,22 @@ let g:fzf_layout = { 'down': '40%' }
 " =============================================================================
 " NERDTree
 " =============================================================================
-nnoremap <leader>n :NERDTreeToggle<CR>
-nnoremap <leader>j :NERDTreeFind<CR>
+if !empty(globpath(&rtp, 'plugin/NERD_tree.vim'))
+  nnoremap <leader>n :NERDTreeToggle<CR>
+  nnoremap <leader>j :NERDTreeFind<CR>
 
-let NERDTreeShowHidden = 1
-let NERDTreeMinimalUI = 1
-let NERDTreeIgnore = ['\.git$', 'node_modules', 'target', '__pycache__', '\.pyc$', '\.o$', '\.class$']
-let NERDTreeMapActivateNode = '<right>'
+  let NERDTreeShowHidden = 1
+  let NERDTreeMinimalUI = 1
+  let NERDTreeIgnore = ['\.git$', 'node_modules', 'target', '__pycache__', '\.pyc$', '\.o$', '\.class$']
+  let NERDTreeMapActivateNode = '<right>'
 
-" Open NERDTree when vim starts with a directory
-autocmd StdinReadPre * let s:std_in=1
-autocmd VimEnter * if argc() == 1 && isdirectory(argv()[0]) && !exists("s:std_in") | exe 'NERDTree' argv()[0] | wincmd p | ene | endif
+  " Open NERDTree when vim starts with a directory
+  autocmd DotfilesVim StdinReadPre * let s:std_in=1
+  autocmd DotfilesVim VimEnter * if argc() == 1 && isdirectory(argv()[0]) && !exists("s:std_in") | execute 'NERDTree ' . fnameescape(argv()[0]) | wincmd p | ene | endif
 
-" Close vim if NERDTree is the last window
-autocmd BufEnter * if tabpagenr('$') == 1 && winnr('$') == 1 && exists('b:NERDTree') && b:NERDTree.isTabTree() | quit | endif
+  " Close vim if NERDTree is the last window
+  autocmd DotfilesVim BufEnter * if tabpagenr('$') == 1 && winnr('$') == 1 && exists('b:NERDTree') && b:NERDTree.isTabTree() | quit | endif
+endif
 
 " =============================================================================
 " Lightline
@@ -240,22 +249,26 @@ let g:gitgutter_sign_added = '+'
 let g:gitgutter_sign_modified = '~'
 let g:gitgutter_sign_removed = '-'
 
-" Navigate hunks
-nmap ]g <Plug>(GitGutterNextHunk)
-nmap [g <Plug>(GitGutterPrevHunk)
+if !empty(globpath(&rtp, 'plugin/gitgutter.vim'))
+  " Navigate hunks
+  nmap ]g <Plug>(GitGutterNextHunk)
+  nmap [g <Plug>(GitGutterPrevHunk)
 
-" Stage/undo hunks
-nmap <leader>ga <Plug>(GitGutterStageHunk)
-nmap <leader>gu <Plug>(GitGutterUndoHunk)
-nmap <leader>gp <Plug>(GitGutterPreviewHunk)
+  " Stage/undo hunks
+  nmap <leader>ga <Plug>(GitGutterStageHunk)
+  nmap <leader>gu <Plug>(GitGutterUndoHunk)
+  nmap <leader>gp <Plug>(GitGutterPreviewHunk)
+endif
 
 " =============================================================================
 " Fugitive (Git)
 " =============================================================================
-nnoremap <leader>gg :Git<CR>
-nnoremap <leader>gd :Gdiffsplit<CR>
-nnoremap <leader>gl :Git log --oneline<CR>
-nnoremap <leader>gb :Git blame<CR>
+if !empty(globpath(&rtp, 'plugin/fugitive.vim'))
+  nnoremap <leader>gg :Git<CR>
+  nnoremap <leader>gd :Gdiffsplit<CR>
+  nnoremap <leader>gl :Git log --oneline<CR>
+  nnoremap <leader>gb :Git blame<CR>
+endif
 
 " =============================================================================
 " CoC (Conquer of Completion) - LSP Client
@@ -282,75 +295,79 @@ let g:coc_global_extensions = [
       \ 'coc-pyright',
       \ ]
 
-" Use Tab for trigger completion and navigate
-inoremap <silent><expr> <TAB>
-      \ coc#pum#visible() ? coc#pum#next(1) :
-      \ CheckBackspace() ? "\<Tab>" :
-      \ coc#refresh()
-inoremap <expr><S-TAB> coc#pum#visible() ? coc#pum#prev(1) : "\<C-h>"
+if executable('node') && !empty(globpath(&rtp, 'plugin/coc.vim'))
+  " Use Tab for trigger completion and navigate
+  inoremap <silent><expr> <TAB>
+        \ coc#pum#visible() ? coc#pum#next(1) :
+        \ CheckBackspace() ? "\<Tab>" :
+        \ coc#refresh()
+  inoremap <expr><S-TAB> coc#pum#visible() ? coc#pum#prev(1) : "\<C-h>"
 
-" Confirm completion with Enter
-inoremap <silent><expr> <CR> coc#pum#visible() ? coc#pum#confirm()
-      \ : "\<C-g>u\<CR>\<c-r>=coc#on_enter()\<CR>"
+  " Confirm completion with Enter
+  inoremap <silent><expr> <CR> coc#pum#visible() ? coc#pum#confirm()
+        \ : "\<C-g>u\<CR>\<c-r>=coc#on_enter()\<CR>"
 
-function! CheckBackspace() abort
-  let col = col('.') - 1
-  return !col || getline('.')[col - 1]  =~# '\s'
-endfunction
+  function! CheckBackspace() abort
+    let col = col('.') - 1
+    return !col || getline('.')[col - 1]  =~# '\s'
+  endfunction
 
-" Trigger completion manually with Ctrl+Space
-inoremap <silent><expr> <C-space> coc#refresh()
+  " Trigger completion manually with Ctrl+Space
+  inoremap <silent><expr> <C-space> coc#refresh()
 
-" Go to definition / references / type
-nmap <silent> gd <Plug>(coc-definition)
-nmap <silent> gy <Plug>(coc-type-definition)
-nmap <silent> gi <Plug>(coc-implementation)
-nmap <silent> gr <Plug>(coc-references)
+  " Go to definition / references / type
+  nmap <silent> gd <Plug>(coc-definition)
+  nmap <silent> gy <Plug>(coc-type-definition)
+  nmap <silent> gi <Plug>(coc-implementation)
+  nmap <silent> gr <Plug>(coc-references)
 
-" Hover documentation with K (overrides grep word)
-nnoremap <silent> K :call ShowDocumentation()<CR>
+  " Hover documentation with K (overrides grep word)
+  nnoremap <silent> K :call ShowDocumentation()<CR>
 
-function! ShowDocumentation()
-  if CocAction('hasProvider', 'hover')
-    call CocActionAsync('doHover')
-  else
-    execute '!' . &keywordprg . ' ' . expand('<cword>')
-  endif
-endfunction
+  function! ShowDocumentation()
+    if CocAction('hasProvider', 'hover')
+      call CocActionAsync('doHover')
+    else
+      normal! K
+    endif
+  endfunction
 
-" Rename symbol
-nmap <leader>rn <Plug>(coc-rename)
+  " Rename symbol
+  nmap <leader>rn <Plug>(coc-rename)
 
-" Code actions
-nmap <leader>ca <Plug>(coc-codeaction-cursor)
-nmap <leader>cf <Plug>(coc-fix-current)
+  " Code actions
+  nmap <leader>ca <Plug>(coc-codeaction-cursor)
+  nmap <leader>cf <Plug>(coc-fix-current)
 
-" Format selected region
-xmap <leader>F <Plug>(coc-format-selected)
-nmap <leader>F <Plug>(coc-format)
+  " Format selected region
+  xmap <leader>F <Plug>(coc-format-selected)
+  nmap <leader>F <Plug>(coc-format)
 
-" Navigate diagnostics
-nmap <silent> [d <Plug>(coc-diagnostic-prev)
-nmap <silent> ]d <Plug>(coc-diagnostic-next)
+  " Navigate diagnostics
+  nmap <silent> [d <Plug>(coc-diagnostic-prev)
+  nmap <silent> ]d <Plug>(coc-diagnostic-next)
 
-" Show all diagnostics
-nnoremap <silent> <leader>d :<C-u>CocList diagnostics<CR>
+  " Show all diagnostics
+  nnoremap <silent> <leader>d :<C-u>CocList diagnostics<CR>
 
-" Show outline (symbols in file)
-nnoremap <silent> <leader>o :<C-u>CocList outline<CR>
+  " Show outline (symbols in file)
+  nnoremap <silent> <leader>o :<C-u>CocList outline<CR>
 
-" Search workspace symbols
-nnoremap <silent> <leader>s :<C-u>CocList -I symbols<CR>
+  " Search workspace symbols
+  nnoremap <silent> <leader>s :<C-u>CocList -I symbols<CR>
 
-" Highlight symbol under cursor on hold
-autocmd CursorHold * silent call CocActionAsync('highlight')
+  " Highlight symbol under cursor on hold
+  autocmd DotfilesVim CursorHold * if exists('*CocActionAsync') | call CocActionAsync('highlight') | endif
+  autocmd DotfilesVim FileType scala nmap <buffer> <leader>ws <Plug>(coc-metals-expand-decoration)
+endif
 
 " =============================================================================
 " Language-specific
 " =============================================================================
 
 " Go
-let g:go_fmt_command = "goimports"
+let g:go_fmt_command = executable('goimports') ? 'goimports' : 'gofmt'
+let g:go_fmt_autosave = executable(g:go_fmt_command)
 let g:go_highlight_functions = 1
 let g:go_highlight_methods = 1
 let g:go_highlight_structs = 1
@@ -358,15 +375,7 @@ let g:go_highlight_operators = 1
 let g:go_def_mapping_enabled = 0   " Let CoC handle go-to-definition
 
 " Rust
-let g:rustfmt_autosave = 1
-
-" TypeScript / JavaScript
-autocmd FileType typescript,typescriptreact,javascript,javascriptreact
-      \ setlocal tabstop=2 shiftwidth=2 softtabstop=2
-
-" Scala - Metals specific
-" Show worksheet output inline (for .worksheet.sc files)
-autocmd FileType scala nmap <leader>ws <Plug>(coc-metals-expand-decoration)
+let g:rustfmt_autosave = executable('rustfmt')
 
 " =============================================================================
 " Commentary (replaces NERDCommenter)
@@ -384,7 +393,7 @@ function! s:StripTrailingSpace()
   call winrestview(l:save)
 endfunction
 
-autocmd BufWritePre *.c,*.go,*.rs,*.scala,*.py,*.js,*.ts,*.jsx,*.tsx,*.json,*.yaml,*.yml,*.html,*.css,*.scss,*.md,*.rb,*.lua,*.nix,*.zig :call <SID>StripTrailingSpace()
+autocmd DotfilesVim BufWritePre *.c,*.go,*.rs,*.scala,*.py,*.js,*.ts,*.jsx,*.tsx,*.json,*.yaml,*.yml,*.html,*.css,*.scss,*.rb,*.lua,*.nix,*.zig :call <SID>StripTrailingSpace()
 
 " =============================================================================
 " Cursor shape (works in iTerm2, Ghostty, and most modern terminals)

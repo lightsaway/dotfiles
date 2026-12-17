@@ -1,19 +1,46 @@
 #!/usr/bin/env bash
 
+# Use the same cache locations from every project, without changing the caller's cwd.
+cache() (
+    local action=preview
+    case "${1:-}" in
+        -h|--help)
+            printf '%s\n' 'cache [status]' 'cache <uv-prune|uv|yarn|yarn-mac|go> [--apply]' \
+                'Cleanup previews by default. Use --apply to execute.'
+            return 0 ;;
+        ''|status)
+            if (( $# > 1 )); then cache --help >&2; return 2; fi
+            action=status ;;
+        *)
+            if (( $# == 2 )) && [[ $2 == --apply ]]; then
+                action=apply
+            elif (( $# != 1 )); then
+                cache --help >&2
+                return 2
+            fi ;;
+    esac
+    cd -- "${DOT_FOLDER:-$HOME/.dotfiles}" || return 1
+    command bash scripts/cache.sh "$action" "${1:-}"
+)
+
 # Create a new directory and enter it
 function mkd() {
-	mkdir -p "$@" && cd "$_";
+	local last
+	for last in "$@"; do mkdir -p -- "$last" || return; done
+	[[ $# -gt 0 ]] && cd -- "$last"
 }
 
 # Create a .tar.gz archive, using `zopfli`, `pigz` or `gzip` for compression
 function targz() {
-	local tmpFile="${@%/}.tar";
-	tar -cvf "${tmpFile}" --exclude=".DS_Store" "${@}" || return 1;
-
-	size=$(
-		stat -f"%z" "${tmpFile}" 2> /dev/null; # macOS `stat`
-		stat -c"%s" "${tmpFile}" 2> /dev/null;  # GNU `stat`
-	);
+	[[ $# == 1 && -n "$1" ]] || { echo "Usage: targz path" >&2; return 2; }
+	local tmpFile="${1%/}.tar" size zippedSize
+	[[ "$tmpFile" == -* ]] && tmpFile="./$tmpFile"
+	if [[ -e "$tmpFile" || -L "$tmpFile" || -e "$tmpFile.gz" || -L "$tmpFile.gz" ]]; then
+		echo "Archive already exists" >&2
+		return 1
+	fi
+	tar -cvf "$tmpFile" --exclude=".DS_Store" -- "$1" || return 1
+	size=$(wc -c < "$tmpFile") || return 1
 
 	local cmd="";
 	if (( size < 52428800 )) && hash zopfli 2> /dev/null; then
@@ -30,86 +57,98 @@ function targz() {
 	"${cmd}" -v "${tmpFile}" || return 1;
 	[ -f "${tmpFile}" ] && rm "${tmpFile}";
 
-	zippedSize=$(
-		stat -f"%z" "${tmpFile}.gz" 2> /dev/null; # macOS `stat`
-		stat -c"%s" "${tmpFile}.gz" 2> /dev/null; # GNU `stat`
-	);
-
+	zippedSize=$(wc -c < "$tmpFile.gz") || return 1
 	echo "${tmpFile}.gz ($((zippedSize / 1000)) kB) created successfully.";
 }
 
-# Determine size of a file or total size of a directory
+# Report disk usage without relying on glob expansion in an empty directory.
 function fs() {
-	if du -b /dev/null > /dev/null 2>&1; then
-		local arg=-sbh;
-	else
-		local arg=-sh;
-	fi
-	if [[ -n "$@" ]]; then
-		du $arg -- "$@";
-	else
-		du $arg .[^.]* ./*;
-	fi;
+    if [[ $# -gt 0 ]]; then
+        command du -sh -- "$@"
+    else
+        find . -mindepth 1 -maxdepth 1 -exec du -sh {} +
+    fi
 }
 
-# Use Git's colored diff when available
-hash git &>/dev/null;
-if [ $? -eq 0 ]; then
-	function diff() {
-		git diff --no-index --color-words "$@";
-	}
-fi;
+# Keep the POSIX diff command available for normal options and pipelines.
+function gdiff() { git diff --no-index --color-words -- "$@"; }
+
+# Temporary shell without the user's startup hooks or persistent history.
+function incognito() {
+    if [[ -n "${ZSH_VERSION:-}" ]]; then
+        HISTFILE=/dev/null zsh -f -i
+    else
+        HISTFILE=/dev/null bash --noprofile --norc -i
+    fi
+}
+
+function cpwd() {
+    if ! command -v pbcopy >/dev/null; then
+        echo "No clipboard available in this session" >&2
+        return 1
+    fi
+    printf '%s' "$PWD" | pbcopy
+}
 
 # Create a data URL from a file
 function dataurl() {
-	local mimeType=$(file -b --mime-type "$1");
+	local mimeType encoded
+	[[ $# == 1 && -f "$1" ]] || { echo 'Usage: dataurl file' >&2; return 2; }
+	mimeType=$(file -b --mime-type -- "$1") || return
+	encoded=$(openssl base64 -A -in "$1") || return
 	if [[ $mimeType == text/* ]]; then
 		mimeType="${mimeType};charset=utf-8";
 	fi
-	echo "data:${mimeType};base64,$(openssl base64 -in "$1" | tr -d '\n')";
+	printf 'data:%s;base64,%s\n' "$mimeType" "$encoded"
 }
 
 # Start an HTTP server from a directory, optionally specifying the port
 function server() {
 	local port="${1:-8000}";
-	sleep 1 && open "http://localhost:${port}/" &
-	python3 -m http.server "$port";
+	if command -v open >/dev/null; then
+	    (sleep 1 && open "http://127.0.0.1:${port}/") &
+	fi
+	python3 -m http.server --bind 127.0.0.1 "$port";
 }
 
-# Compare original and gzipped file size
+# Compare original and compressed sizes, including empty files.
 function gz() {
-	local origsize=$(wc -c < "$1");
-	local gzipsize=$(gzip -c "$1" | wc -c);
-	local ratio=$(echo "$gzipsize * 100 / $origsize" | bc -l);
-	printf "orig: %d bytes\n" "$origsize";
-	printf "gzip: %d bytes (%2.2f%%)\n" "$gzipsize" "$ratio";
+    local original compressed
+    [[ $# == 1 && -f "$1" ]] || { echo 'Usage: gz file' >&2; return 2; }
+    original=$(wc -c < "$1") || return
+    compressed=$(set -o pipefail; gzip -c < "$1" | wc -c) || return
+    awk -v a="$original" -v b="$compressed" 'BEGIN {
+        printf "orig: %d bytes\ngzip: %d bytes", a, b
+        if (a) printf " (%.2f%%)", 100*b/a
+        print ""
+    }'
 }
 
-# Syntax-highlight JSON strings or files
+# Accept piped input, a file path or a JSON string.
 function json() {
-	if [ -t 0 ]; then
-		python3 -mjson.tool <<< "$*" | pygmentize -l javascript;
-	else
-		python3 -mjson.tool | pygmentize -l javascript;
-	fi;
+    if [[ $# == 0 ]]; then
+        python3 -m json.tool
+    elif [[ $# == 1 && -f "$1" ]]; then
+        python3 -m json.tool < "$1"
+    else
+        python3 -m json.tool <<< "$*"
+    fi
 }
 
 # Run `dig` and display the most useful info
 function digga() {
-	dig +nocmd "$1" any +multiline +noall +answer;
+	command dig +nocmd "$1" any +multiline +noall +answer;
 }
 
-# UTF-8-encode a string of Unicode symbols
+# Escape UTF-8 bytes without treating input as a printf format.
 function escape() {
-	printf "\\\x%s" $(printf "$@" | xxd -p -c1 -u);
-	if [ -t 1 ]; then
-		echo "";
-	fi;
+    printf '%s' "$*" | od -An -v -tx1 | awk '{for(i=1;i<=NF;i++) printf "\\x%s", toupper($i)}'
+    if [[ -t 1 ]]; then printf '\n'; fi
 }
 
 # Show all the names (CNs and SANs) listed in the SSL certificate for a given domain
 function getcertnames() {
-	if [ -z "${1}" ]; then
+	if [ -z "${1:-}" ]; then
 		echo "ERROR: No domain specified.";
 		return 1;
 	fi;
@@ -142,11 +181,8 @@ function getcertnames() {
 
 # `v` with no arguments opens the current directory in Vim, otherwise opens the given location
 function v() {
-	if [ $# -eq 0 ]; then
-		vim .;
-	else
-		vim "$@";
-	fi;
+    if [[ $# == 0 ]]; then set -- .; fi
+    if command -v vim >/dev/null; then vim "$@"; else vi "$@"; fi
 }
 
 function restart(){
@@ -158,10 +194,27 @@ function tre() {
 	tree -aC -I '.git|node_modules|bower_components' --dirsfirst "$@" | less -FRNX;
 }
 
-function kfk_send(){
-	kafka-console-producer --broker-list ${2:-"localhost:9092"} --topic $1
+function kfk_send() {
+    [[ -n "${1:-}" ]] || { echo 'Usage: kfk_send topic [bootstrap-server]' >&2; return 2; }
+    kafka-console-producer --bootstrap-server "${2:-localhost:9092}" --topic "$1"
 }
 
-function kfk_read(){
-	kafka-console-consumer --bootstrap-server ${2:-"localhost:9092"} --topic $1 --from-beginning
+function kfk_read() {
+    [[ -n "${1:-}" ]] || { echo 'Usage: kfk_read topic [bootstrap-server]' >&2; return 2; }
+    kafka-console-consumer --bootstrap-server "${2:-localhost:9092}" --topic "$1" --from-beginning
 }
+
+# Never overwrite existing encodings or consume terminal input.
+function wav2mp3() {
+    find . -type f -name '*.wav' -exec bash -c '
+        ffmpeg -nostdin -n -i "$1" -c:a libmp3lame -qscale:a 2 "${1%.wav}.mp3"
+    ' _ {} \;
+}
+function wav2ogg() {
+    find . -type f -name '*.wav' -exec bash -c '
+        ffmpeg -nostdin -n -i "$1" -c:a libvorbis -q:a 4 "${1%.wav}.ogg"
+    ' _ {} \;
+}
+
+function wavDrop() { find . -type f -iname '*.wav' -print -delete; }
+function oggDrop() { find . -type f -iname '*.ogg' -print -delete; }

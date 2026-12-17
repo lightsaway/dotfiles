@@ -1,12 +1,8 @@
-{ pkgs, ... }:
+{ pkgs, config, ... }:
 
 {
-  # Nix configuration
-  nix.settings = {
-    experimental-features = [ "nix-command" "flakes" ];
-    # Trusted users for remote builds
-    trusted-users = [ "atoshi" ];
-  };
+  # The Determinate installer manages the daemon and its settings.
+  nix.enable = false;
 
   # System-level packages (available to all users)
   environment.systemPackages = with pkgs; [
@@ -41,7 +37,7 @@
     };
     CustomUserPreferences = {
       "com.googlecode.iterm2" = {
-        PrefsCustomFolder = "~/dotfiles/iterm2";
+        PrefsCustomFolder = "${config.users.users.${config.system.primaryUser}.home}/.dotfiles/iterm2";
         LoadPrefsFromCustomFolder = true;
       };
     };
@@ -56,10 +52,9 @@
     enable = true;
 
     onActivation = {
-      autoUpdate = true;
-      upgrade = true;
-      # "zap" removes formulae/casks not listed here. Use "uninstall" for less aggressive cleanup.
-      cleanup = "uninstall";
+      autoUpdate = false;
+      upgrade = false;
+      cleanup = "none";
     };
 
     taps = [];
@@ -67,8 +62,6 @@
     # Homebrew formulae that are macOS-only or better managed by brew
     brews = [
       "mas"
-      "thefuck"
-      "autojump"
 
       # Version managers
       "jenv"
@@ -86,16 +79,12 @@
       "bash-completion@2"
       "zsh"
       "zsh-completions"
-      "zsh-autosuggestions"
-      "zsh-syntax-highlighting"
 
       # Cloud & infra
       "helm"
       "kustomize"
 
       # Dev tools
-      "direnv"
-      "gh"
       "mkcert"
 
       # Databases

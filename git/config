@@ -1,10 +1,8 @@
-[user]
-	email = a.a.sergienko@gmail.com
-	name = Anton Serhiienko
 [push]
 
 	# https://git-scm.com/docs/git-config#git-config-pushdefault
 	default = current
+	autoSetupRemote = true
 	# Make `git push` push relevant annotated tags when pushing branches out.
 	followTags = true
 
@@ -28,22 +26,23 @@
 	s = status -s
 
 	# Show the diff between the latest commit and the current state
-	d = !"git diff-index --quiet HEAD -- || clear; git --no-pager diff --patch-with-stat"
+	d = diff --patch-with-stat HEAD
 
 	# `git di $number` shows the diff between the state `$number` revisions ago and the current state
-	di = !"d() { git diff --patch-with-stat HEAD~$1; }; git diff-index --quiet HEAD -- || clear; d"
+	di = !"d() { git diff --patch-with-stat \"HEAD~${1:-1}\"; }; git diff-index --quiet HEAD -- || clear; d"
 
 	# Pull in remote changes for the current repository and all its submodules
-	p = !"git pull; git submodule foreach git pull origin master"
+	p = pull --recurse-submodules
 
 	cp = cherry-pick
+	pick = cherry-pick
 	cl = clone
 	ci = commit
 	co = checkout
 	br = branch
-	diff = diff --word-diff
+	wd = diff --word-diff
 	dc = diff --cached
-	cm = checkout master
+	cm = "!bash \"$HOME/.dotfiles/git/branches.sh\" switch"
 	# Reset commands
 	r = reset
 	r1 = reset HEAD^
@@ -59,7 +58,7 @@
 	ca = !git add -A && git commit -av
 
 	# Switch to a branch, creating it if necessary
-	go = "!f() { git checkout -b \"$1\" 2> /dev/null || git checkout \"$1\"; }; f"
+	go = "!f() { git switch -c \"$1\" 2>/dev/null || git switch -- \"$1\"; }; f"
 
 	# Show verbose output about tags, branches or remotes
 	tags = tag -l
@@ -76,41 +75,41 @@
 	credit = "!f() { git commit --amend --author \"$1 <$2>\" -C HEAD; }; f"
 
 	# Interactive rebase with the given number of latest commits
-	reb = "!r() { git rebase -i HEAD~$1; }; r"
+	reb = "!r() { git rebase -i \"HEAD~${1:-1}\"; }; r"
 
-	# Remove the old tag with this name and tag the latest commit with it.
-	retag = "!r() { git tag -d $1 && git push origin :refs/tags/$1 && git tag $1; }; r"
+	# Preview a lightweight tag replacement. Remote deletion requires --apply.
+	retag = "!bash \"$HOME/.dotfiles/git/branches.sh\" retag"
 
 	# Push to all remotes
-	pushall = "!f() { git remote | xargs -L1 git push --all;}; f"
+	pushall = "!f() { git remote | while IFS= read -r remote; do git push --all \"$remote\" || exit 1; done;}; f"
 
 	# Find branches containing commit
-	fb = "!f() { git branch -a --contains $1; }; f"
+	fb = "!f() { git branch -a --contains \"${1:-HEAD}\"; }; f"
 
 	# Find tags containing commit
-	ft = "!f() { git describe --always --contains $1; }; f"
+	ft = "!f() { git tag --contains \"${1:-HEAD}\"; }; f"
 
 	# Find commits by source code
-	fc = "!f() { git log --pretty=format:'%C(yellow)%h  %Cblue%ad  %Creset%s%Cgreen  [%cn] %Cred%d' --decorate --date=short -S$1; }; f"
+	fc = "!f() { git log --pretty=format:'%C(yellow)%h  %Cblue%ad  %Creset%s%Cgreen  [%cn] %Cred%d' --decorate --date=short -S\"$1\"; }; f"
 
 	# Find commits by commit message
-	fm = "!f() { git log --pretty=format:'%C(yellow)%h  %Cblue%ad  %Creset%s%Cgreen  [%cn] %Cred%d' --decorate --date=short --grep=$1; }; f"
+	fm = "!f() { git log --pretty=format:'%C(yellow)%h  %Cblue%ad  %Creset%s%Cgreen  [%cn] %Cred%d' --decorate --date=short --grep=\"$1\"; }; f"
 
-	# Remove branches that have already been merged with master
-	# a.k.a. ‘delete merged’
-	dm = "!git branch --merged | grep -v '\\*' | xargs -n 1 git branch -d"
+	# List merged branches first. Deletion requires --apply.
+	dm = "!bash \"$HOME/.dotfiles/git/branches.sh\" merged"
 
 	# List contributors with number of commits
-	contributors = shortlog --summary --numbered
+	contributors = shortlog --summary --numbered HEAD
 
 	# Undo last commit (keep changes staged)
 	undo = reset --soft HEAD~1
+	uncommit = reset --soft HEAD~1
 
 	# Unstage everything
 	unstage = reset HEAD --
 
 	# Show what you've done today
-	today = log --since=midnight --author='Anton' --oneline
+	today = "!f() { email=$(git config user.email) && git log --since=midnight --author=\"<$email>\" --oneline; }; f"
 
 	# Show a compact diff stat
 	stat = diff --stat
@@ -121,32 +120,19 @@
 	sl = stash list
 
 	# Quick fixup commit (use with rebase --autosquash)
-	fixup = "!f() { git commit --fixup=$1; }; f"
+	fixup = "!f() { git commit --fixup=\"$1\"; }; f"
 
 	# Interactive rebase from merge-base (rebase current branch only)
-	rebase-branch = "!f() { git rebase -i $(git merge-base HEAD ${1:-main}); }; f"
+	rebase-branch = "!bash \"$HOME/.dotfiles/git/branches.sh\" rebase"
 
 	# Show commit graph with all branches
 	graph = log --graph --all --oneline --decorate
 
-	# Delete local branches that have been merged to main
-	cleanup = "!git branch --merged main | grep -v '\\*\\|main\\|master' | xargs -n 1 git branch -d 2>/dev/null; echo 'Cleaned up'"
+	# Preview branches merged into the default branch.
+	cleanup = "!bash \"$HOME/.dotfiles/git/branches.sh\" cleanup"
 
-	# Merge GitHub pull request on top of the current branch or,
-	# if a branch name is specified, on top of the specified branch
-	mpr = "!f() { \
-		declare currentBranch=\"$(git symbolic-ref --short HEAD)\"; \
-		declare branch=\"${2:-$currentBranch}\"; \
-		if [ $(printf \"%s\" \"$1\" | grep '^[0-9]\\+$' > /dev/null; printf $?) -eq 0 ]; then \
-			git fetch origin refs/pull/$1/head:pr/$1 && \
-			git checkout -B $branch && \
-			git rebase $branch pr/$1 && \
-			git checkout -B $branch && \
-			git merge pr/$1 && \
-			git branch -D pr/$1 && \
-			git commit --amend -m \"$(git log -1 --pretty=%B)\n\nCloses #$1.\"; \
-		fi \
-	}; f"
+	# Merge a PR into the current or an existing named branch without force-resetting it.
+	mpr = "!bash \"$HOME/.dotfiles/git/branches.sh\" merge-pr"
 
 [apply]
 
@@ -164,12 +150,10 @@
 	# [default] space-before-tab: looks for spaces before tabs at the beginning of a line
 	whitespace = space-before-tab,-indent-with-non-tab,trailing-space
 
-	trustctime = false
-	precomposeunicode = false
 	untrackedCache = true
 	editor = vim
 	# Use delta as pager for beautiful diffs
-	pager = delta
+	pager = "if command -v delta >/dev/null; then delta; else less -FRX; fi"
 
 [color]
 
@@ -200,6 +184,7 @@
 	verbose = true
 
 [diff]
+	submodule = log
 	renames = copies
 	algorithm = histogram
 	colorMoved = default
@@ -220,8 +205,8 @@
 	updateRefs = true
 
 [fetch]
+	parallel = 0
 	prune = true
-	prunetags = true
 
 [pull]
 	rebase = true
@@ -239,7 +224,7 @@
 	hyperlinks = true
 
 [interactive]
-	diffFilter = delta --color-only
+	diffFilter = "if command -v delta >/dev/null; then delta --color-only; else cat; fi"
 
 # URL shorthands
 
@@ -249,7 +234,7 @@
 	pushInsteadOf = "github:"
 	pushInsteadOf = "git://github.com/"
 
-[url "git://github.com/"]
+[url "https://github.com/"]
 
 	insteadOf = "github:"
 
@@ -259,21 +244,25 @@
 	pushInsteadOf = "gist:"
 	pushInsteadOf = "git://gist.github.com/"
 
-[url "git://gist.github.com/"]
+[url "https://gist.github.com/"]
 
 	insteadOf = "gist:"
 [branch]
-	autoSetupMerge = always
-[difftool "sourcetree"]
-	cmd = opendiff \"$LOCAL\" \"$REMOTE\"
-	path = 
-[mergetool "sourcetree"]
-	cmd = /Applications/Sourcetree.app/Contents/Resources/opendiff-w.sh \"$LOCAL\" \"$REMOTE\" -ancestor \"$BASE\" -merge \"$MERGED\"
-	trustExitCode = true
+	autoSetupMerge = true
+	sort = -committerdate
+[tag]
+	sort = -version:refname
+[status]
+	showStash = true
+[column]
+	ui = auto
+[maintenance]
+	auto = true
 [url "https://"]
 	insteadOf = git://
+# Use the native helper when present. Otherwise use Git's in-memory cache.
 [credential]
-	helper = osxkeychain
+	helper = "!f() { if test -x \"$(git --exec-path)/git-credential-osxkeychain\" || command -v git-credential-osxkeychain >/dev/null; then git credential-osxkeychain \"$@\"; else git credential-cache \"$@\"; fi; }; f"
 
 # Local/private overrides (not in git)
 # Create ~/.gitconfig-local for machine-specific config (work includes, signing keys, etc.)

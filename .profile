@@ -1,9 +1,9 @@
-# =============================================================================
-# Shared profile (sourced by .bash_profile and .zshrc)
-# =============================================================================
-
-# Load consolidated environment (PATH, aliases, functions, OS detection)
-[[ -f "${HOME}/.dotfiles/shell/env.sh" ]] && source "${HOME}/.dotfiles/shell/env.sh"
-
-# Extra machine-specific config (not in git)
-[[ -f "${HOME}/.extra" ]] && source "${HOME}/.extra"
+# Bash and Zsh share the environment. Other login shells can read this safely.
+if [ -z "${BASH_VERSION:-}" ] && [ -z "${ZSH_VERSION:-}" ]; then
+    return 0
+fi
+if [ -z "${_dotfiles_profile_loaded:-}" ]; then
+    _dotfiles_profile_loaded=1
+    . "$HOME/.dotfiles/shell/env.sh"
+    if [ -r "$HOME/.extra" ]; then . "$HOME/.extra"; fi
+fi

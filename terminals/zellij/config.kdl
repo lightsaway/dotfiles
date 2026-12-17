@@ -25,7 +25,7 @@ session_serialization true
 // Default layout
 default_layout "compact"
 
-// Mirror tmux-like prefix with Ctrl-a
+// Alt shortcuts in normal mode
 keybinds clear-defaults=true {
     normal {
         // Pane navigation (Alt + vim keys)
