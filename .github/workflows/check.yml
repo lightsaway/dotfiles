@@ -17,14 +17,17 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y bats jq neovim shellcheck vim zsh
+          sudo apt-get install -y age bats jq neovim shellcheck vim zsh
       - name: macOS test tools
         if: runner.os == 'macOS'
         run: |
-          brew install bash bats-core gitleaks jq neovim shellcheck shfmt
+          brew install actionlint age bash bats-core gitleaks jq neovim shellcheck shfmt
+          actionlint
           make lint
           gitleaks dir --redact --no-banner .
       - run: make check check-startup
+      - name: Provision a fresh portable home and verify rollback
+        run: bash scripts/check-provision.sh
   nix:
     runs-on: ubuntu-latest
     steps:

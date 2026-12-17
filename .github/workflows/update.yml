@@ -1,0 +1,34 @@
+name: Review Nix updates
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 9 * * 1'
+permissions:
+  contents: read
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c
+      - run: make nix-update
+      - name: Propose reviewed lockfile changes
+        if: vars.DOTFILES_UPDATE_PRS == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.DOTFILES_UPDATE_TOKEN }}
+        run: |
+          set -eu
+          if git diff --quiet -- flake.lock; then exit 0; fi
+          branch="automation/nix-lock-$GITHUB_RUN_ID"
+          existing=$(gh pr list --json headRefName --jq '.[] | select(.headRefName | startswith("automation/nix-lock-")) | .headRefName')
+          if [ -n "$existing" ]; then exit 0; fi
+          git switch -c "$branch"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add flake.lock
+          git commit -m 'Refresh evaluated Nix inputs'
+          gh auth setup-git
+          git push origin "$branch"
+          gh pr create --head "$branch" --title 'Refresh evaluated Nix inputs' --body 'All three locked profiles evaluated successfully.'

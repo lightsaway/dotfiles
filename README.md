@@ -54,6 +54,50 @@ paths. Back up and move existing links out of the way before switching methods.
 The Nix wrapper selects the architecture and passes the current username and
 home directory with `--impure`. Pure evaluations use the original example accounts.
 
+## Workstation commands
+
+Open a new Bash or Zsh terminal or run `exec "$SHELL" -l`. Both interactive
+shells complete `dot` commands. For scripts, use `~/.local/bin/dotfiles`.
+Graphviz stays accessible through `command dot`.
+
+| Command | Purpose |
+| --- | --- |
+| `dot status` | Show Git state, disk capacity and workstation checks |
+| `dot doctor` | Check links, dependencies, identity and runtime selection |
+| `dot versions` / `dot aliases` | Inspect active versions or shortcuts |
+| `dot drift` | Compare portable links, explicitly installed Homebrew leaves and casks with the checkout. Differences return a nonzero status. |
+| `dot cache` | Measure shared caches in parallel and sort by disk usage |
+| `dot cache --help` | List cleanup previews and the explicit apply option |
+| `dot benchmark` / `dot check` | Benchmark startup or run the local regression suite |
+| `dot outdated` / `dot update` | Check versions or run the Homebrew and Vim update target |
+| `dot backup` / `dot restore` | Encrypt private settings or preview the latest recovery |
+| `dot health` | Record checks, drift, backup comparisons and available updates in `~/.local/state/dotfiles/health.log` |
+| `dot schedule` | Preview a weekly health check on Mondays at 10 AM local time |
+
+The optional schedule needs a working user cron service. Install with
+`dot schedule --apply`. Remove only its marked entry with
+`dot schedule --remove --apply`. No upgrades, cache cleanup or uploads run
+on this schedule. Review the report when a check signals drift.
+
+### Private settings recovery
+
+Install Python 3.9+ and age. Run `dot backup` after changing private settings.
+It encrypts regular files named `~/.extra` and `~/.gitconfig-*` (simple names,
+8 MiB combined limit), then decrypts and compares them before publishing a
+timestamped snapshot in `~/.local/state/dotfiles/private/`. The backup excludes
+SSH and cloud credentials stored elsewhere, projects and shell history.
+
+**Keep a separate offline copy of `~/.config/dotfiles/backup.key` and a copy
+of the encrypted snapshots off the workstation.** Losing the key makes the
+snapshots unreadable. Anyone with both can read the private files. This setup
+does not transfer either file off the machine.
+
+On a fresh host, restore the key to the same path with mode 0600. Preview
+`dot restore /path/to/snapshot.age`. Review file names and move conflicting
+settings aside manually, then run `dot restore /path/to/snapshot.age --apply`.
+Only missing files are restored. An existing changed file blocks the operation.
+Omit the archive path to select the latest local snapshot.
+
 ## Maintenance
 
 - `make check` runs isolated shell and installer tests. Install Zsh to cover both shells.
@@ -91,6 +135,25 @@ use XDG cache and state directories for those files.
   to measure your full installed profile.
 - GitHub Actions runs the portable suite on macOS and Ubuntu, scans the checkout
   for secrets and evaluates all three Nix profiles without activating them.
+
+### Provisioning and update automation
+
+- `bash scripts/check-provision.sh` tests installation and rollback using
+  `git archive HEAD` in a temporary home. CI runs it on Ubuntu and macOS.
+- Mutating link operations share an atomic `install.lock` directory under the
+  dotfiles state directory. After a forced termination, confirm there is no
+  running install or rollback and inspect the backup manifest before removing
+  the empty lock with `rmdir`.
+- Homebrew, SDKMAN, Rustup, Nix and vim-plug first-stage downloads are
+  SHA-256 pinned in `scripts/verified-install.sh`. Verify a pin without
+  executing it with `bash scripts/verified-install.sh nix --verify`. Review
+  changes upstream before updating a hash. Later downloads are controlled
+  by the respective installers.
+- Dependabot checks GitHub Actions weekly. The Nix update workflow evaluates
+  the refreshed lockfile on Mondays or on demand. Opening a PR is opt-in.
+  It needs the repository variable `DOTFILES_UPDATE_PRS=true` and a scoped
+  `DOTFILES_UPDATE_TOKEN` secret with contents and pull request write access.
+  No automated merge or activation is configured.
 
 ### Cache cleanup
 
@@ -136,7 +199,9 @@ make cache-clean CACHE=uv-prune APPLY=1
 | `xcode` | Shared module, SDK statistics and symbol caches on macOS |
 | `zig` | Shared compiler outputs and temporary files. Keeps downloaded packages. |
 
-Only shared caches are in scope. No project sweep, `cargo clean`, project
+Only shared caches are in scope. Cleanup refuses redirected roots, including
+project-local Go and uv overrides. Use the standard home cache directories
+when invoking these commands. Python 3 powers the sorted report. No project sweep, `cargo clean`, project
 DerivedData, `node_modules` or project `target` deletion is supported.
 Cargo, Playwright, Xcode and Zig helpers require Python 3. Docker commands
 require a local Unix socket and reject explicit host and builder overrides.
@@ -334,6 +399,8 @@ Avoid sourcing NVM again from `~/.extra`.
 
 SDKMAN candidate paths are available immediately. The first interactive
 `sdk` command loads the manager, including its completion and auto-env hooks.
+The separate `cleanup` command previews recursive `.DS_Store` removal in the
+current directory. Run `cleanup --apply` to confirm.
 After editing startup files, open a new terminal or run `exec "$SHELL" -l`.
 Use `make bench-shell` with Hyperfine to time installed interactive shells.
 

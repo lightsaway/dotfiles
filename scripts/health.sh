@@ -17,6 +17,12 @@ result=0
   bash scripts/doctor.sh || result=1
   echo '=== Changes ==='
   python3 scripts/drift.py || result=1
+  echo '=== Private backups ==='
+  if [[ -d "$state/private" ]]; then
+    python3 scripts/private-backup.py restore || result=1
+  else
+    echo "No backups yet. Run dot backup."
+  fi
   echo '=== Available updates ==='
   make outdated || result=1
 } >"$tmp" 2>&1
