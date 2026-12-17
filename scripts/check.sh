@@ -42,7 +42,7 @@ check_shell() {
       source "$HOME/$1" || exit 1
       [[ $EXTRA_LOADED == yes && $XDG_CONFIG_HOME == "$HOME/custom config" ]] || exit 2
       [[ $PATH == "$HOME/.local/bin:"* && -z ${GOROOT:-} ]] || exit 3
-      alias gs >/dev/null || exit 4
+      (source "$DOT_FOLDER/shell/shortcuts.sh") || exit 4
       cd "$HOME" && mkd "a directory $1" && [[ $PWD == "$HOME/a directory $1" ]] || exit 5
       echo example > sample
       targz sample >/dev/null && tar -tzf sample.tar.gz | grep -qx sample || exit 6

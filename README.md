@@ -63,7 +63,7 @@ Graphviz stays accessible through `command dot`.
 | Command | Purpose |
 | --- | --- |
 | `dot status` | Show Git state, disk capacity and workstation checks |
-| `dot doctor` | Check links, dependencies, identity and runtime selection |
+| `dot doctor` | Check the current shell’s shortcuts, links, dependencies, identity and runtime selection |
 | `dot versions` / `dot aliases` | Inspect active versions or shortcuts |
 | `dot drift` | Compare portable links, explicitly installed Homebrew formulae and casks with the shared and local Brewfiles. Differences return a nonzero status. |
 | `dot cache` | Measure shared caches in parallel and sort by disk usage |
@@ -492,6 +492,19 @@ Use `make bench-shell` with Hyperfine to time installed interactive shells.
 - `shell/functions/darwin.sh` - `cdf` (cd to Finder window), `s` (open in Sublime), `o` (open in Finder).
 
 **Oh-my-zsh plugins**: git, kubectl, docker, dotenv, docker-compose, tmux.
+
+Run `dot doctor` inside an interactive Bash or Zsh session after changing
+plugins or updating the checkout. The shell function checks the active aliases
+and functions against `shell/shortcuts.sh`. A missing shortcut, alias/function
+collision or changed binding for a protected shortcut such as `gl` or `j`
+returns a nonzero status. Missing optional tools produce warnings. The check
+doesn't execute the shortcuts. Standalone `dotfiles doctor`, `make doctor`
+and scheduled health checks cannot see the calling shell's aliases.
+
+When adding or retiring a shortcut, update the manifest and add a behavior test
+where appropriate. `make check` exercises both shells in disposable homes,
+including optional tools, plugin conflicts and the Autojump fallback. With
+zoxide 0.10 installed it also tests a real history merge in a temporary database.
 
 In Bash and Zsh, `j pgmq` and `z pgmq` use the same zoxide history.
 Use `zi pgmq` to pick among matches with fzf. Visit a directory once with

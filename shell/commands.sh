@@ -5,7 +5,15 @@ dot() {
       alias
       git -C "$DOT_FOLDER" aliases
       ;;
-    help | status | doctor | versions | check | drift | cache | benchmark | outdated | update | backup | restore | health | report | history | schedule)
+    doctor)
+      local result=0
+      command bash "$DOT_FOLDER/scripts/dot.sh" "$@" || result=$?
+      if [[ $# == 1 ]]; then
+        (source "$DOT_FOLDER/shell/shortcuts.sh") || result=1
+      fi
+      return "$result"
+      ;;
+    help | status | versions | check | drift | cache | benchmark | outdated | update | backup | restore | health | report | history | schedule)
       command bash "$DOT_FOLDER/scripts/dot.sh" "$@"
       ;;
     *)

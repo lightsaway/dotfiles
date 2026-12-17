@@ -120,7 +120,7 @@ if command -v python3 >/dev/null; then
   printf '{"a":1}' | json | grep -q '"a": 1' || exit 12
   if json invalid 2>/dev/null; then exit 13; fi
 fi
-for name in g gd gs gp gl dc dps ls; do alias "$name" >/dev/null || exit 14; done
+(source "$DOT_FOLDER/shell/shortcuts.sh") || exit 14
 TEST
 for shell in bash zsh; do
   command -v "$shell" >/dev/null || continue

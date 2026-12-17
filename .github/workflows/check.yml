@@ -21,7 +21,7 @@ jobs:
       - name: macOS test tools
         if: runner.os == 'macOS'
         run: |
-          brew install actionlint age bash bats-core gitleaks jq neovim shellcheck shfmt
+          brew install actionlint age bash bats-core gitleaks jq neovim shellcheck shfmt zoxide
           actionlint
           make lint
           gitleaks dir --redact --no-banner .

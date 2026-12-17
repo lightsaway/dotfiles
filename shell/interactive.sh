@@ -7,6 +7,15 @@ _DOTFILES_SHELL="${DOT_FOLDER}/shell"
 
 [[ -f "${_DOTFILES_SHELL}/aliases/common.sh" ]] && source "${_DOTFILES_SHELL}/aliases/common.sh"
 
+# The Dropbox alias takes precedence over Oh My Zsh's directory stack.
+# Keep other providers visible to the collision check in dot doctor.
+if [[ -n ${ZSH_VERSION:-} && -n ${ZSH:-} ]] && [[ ${aliases[d]:-} == *Dropbox* ]]; then
+  if [[ ${functions_source[d]:-} == "$ZSH/lib/directories.zsh" ]]; then
+    unfunction d
+    if [[ ${_comps[d]:-} == _dirs ]]; then compdef -d d; fi
+  fi
+fi
+
 case "$(uname -s)" in
   Darwin)
     [[ -f "${_DOTFILES_SHELL}/aliases/darwin.sh" ]] && source "${_DOTFILES_SHELL}/aliases/darwin.sh"
@@ -29,7 +38,7 @@ if command -v zoxide >/dev/null; then
     fi
   fi
   if typeset -f z >/dev/null && ! command -v j >/dev/null; then
-    j() { z "$@"; }
+    function j() { z "$@"; }
   fi
 elif [[ -n ${HOMEBREW_PREFIX:-} && -s "$HOMEBREW_PREFIX/etc/autojump.sh" ]]; then
   source "$HOMEBREW_PREFIX/etc/autojump.sh"
