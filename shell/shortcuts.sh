@@ -17,6 +17,11 @@ installed() {
   fi
 }
 
+# Compare the shell's own quoting, including trailing spaces.
+alias_matches() {
+  [[ $(builtin alias -- "$1") == "$(builtin alias -- "$1=$2" && builtin alias -- "$1")" ]]
+}
+
 expect() {
   local kind=$1 name has_alias has_function
   shift
@@ -27,6 +32,11 @@ expect() {
     builtin alias -- "$name" >/dev/null 2>&1 && has_alias=yes
     typeset -f -- "$name" >/dev/null 2>&1 && has_function=yes
     if [[ $has_alias == yes && $has_function == yes ]]; then
+      # The trailing space expands the next word while preserving the wrapper.
+      if [[ $name == sudo ]] && alias_matches sudo 'sudo '; then
+        printf 'sudo delegates to a shell function (inspect with typeset -f sudo)\n'
+        continue
+      fi
       problem "collision: $name is both an alias and a function"
     elif [[ $kind == alias && $has_alias == no || $kind == function && $has_function == no ]]; then
       problem "missing $kind $name"
@@ -34,18 +44,17 @@ expect() {
   done
 }
 
-# Let the current shell quote both sides, including Bash 3 and Zsh.
 binding() {
+  local before=$errors
   expect alias "$1"
-  if builtin alias -- "$1" >/dev/null 2>&1; then
-    local actual
-    actual=$(builtin alias -- "$1")
-    [[ $actual == "$(builtin alias -- "$1=$2" && builtin alias -- "$1")" ]] || problem "changed alias $1 (expected $2)"
+  if ((errors == before)) && ! alias_matches "$1" "$2"; then
+    problem "changed alias $1 (expected $2)"
   fi
 }
 
 expect alias .. ... .... ..... '~' - dl dt p lg k h j_log_pretty pods l la ls serve dps
-expect alias grep fgrep egrep sudo week urlencode map reload path
+expect alias grep fgrep egrep week urlencode map reload path
+binding sudo 'sudo '
 binding g git
 binding gs 'git status'
 binding gd 'git diff'

@@ -115,3 +115,15 @@ STUB
     dot doctor
   '
 }
+
+@test "sudo passthrough preserves a shell wrapper and rejects redirected aliases" {
+  both_shells '
+    function sudo() { echo "wrapper $*"; }
+    source "$DOT_FOLDER/shell/interactive.sh" || exit 1
+    [[ $(eval "sudo gs") == "wrapper git status" ]] || exit 2
+    dot doctor || exit 3
+    alias sudo="echo redirected"
+    if report=$(dot doctor 2>&1); then exit 4; fi
+    [[ $report == *"collision: sudo"* ]]
+  '
+}
